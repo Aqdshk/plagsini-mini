@@ -11,9 +11,9 @@ import Link from "next/link";
  */
 
 const TABS = [
-  { key: "report", href: "/admin", label: "Report" },
-  { key: "bays", href: "/admin/bays", label: "Bays" },
-  { key: "staff", href: "/admin/staff", label: "Staff" },
+  { key: "sessions", href: "/admin", label: "Sessions" },
+  { key: "bays", href: "/admin/bays", label: "Chargers" },
+  { key: "payment", href: "/admin/payment", label: "Payment" },
   { key: "qr", href: "/admin/qr", label: "QR codes" },
 ] as const;
 
@@ -23,7 +23,7 @@ export function AdminNav({ active }: { active: AdminTab }) {
   return (
     <div className="print:hidden">
       <Link
-        href="/chargers"
+        href="/"
         className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] transition hover:text-[var(--color-ink)]"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -35,7 +35,7 @@ export function AdminNav({ active }: { active: AdminTab }) {
             strokeLinejoin="round"
           />
         </svg>
-        Back to app
+        Guest view
       </Link>
 
       <nav className="mt-4 flex gap-1 overflow-x-auto rounded-[8px] border border-[var(--color-line)] surface bg-[var(--color-surface)] p-1">

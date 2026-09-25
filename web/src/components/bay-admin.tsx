@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addBayAction, toggleBayAction, type BayState } from "@/app/actions/bays";
+import { addBayAction, toggleBayAction, updateBayAction, type BayState } from "@/app/actions/bays";
 import { Field } from "@/components/ui";
 
 function Submit({ idle, busy }: { idle: string; busy: string }) {
@@ -48,7 +48,7 @@ export type AddableCharger = {
  *
  * The charge point id is chosen from the platform's own list wherever that list
  * can be fetched, because it is an identifier that exists inside PlagSini and
- * nowhere a HICOM administrator can see it. Typing it from memory is how a bay
+ * nowhere an owner can see it. Typing it from memory is how a bay
  * ends up looking correct, printing a QR code that scans, and failing only when
  * somebody is standing at the charger holding a cable.
  *
@@ -65,8 +65,8 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
   if (available !== null && available.length === 0) {
     return (
       <p className="text-[0.875rem] text-[var(--color-ink-muted)]">
-        Every charger on this account is already registered as a bay. New ones
-        appear here once C Zero adds them to the HICOM fleet.
+        Every charger on this account is already registered. New ones appear
+        here once C Zero adds them to your account.
       </p>
     );
   }
@@ -93,7 +93,7 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
             ))}
           </select>
           <span className="mt-1.5 block text-[0.75rem] text-[var(--color-ink-muted)]">
-            Only chargers on the HICOM fleet are listed.
+            Only chargers on your PlagSini account are listed.
           </span>
         </label>
       ) : (
@@ -108,16 +108,16 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
       {/* Keyed on the pick so choosing a charger refills these rather than
           leaving whatever was typed against the previous one. */}
       <Field
-        label="Bay name"
+        label="Charger name"
         name="name"
-        placeholder="Bay A1"
+        placeholder="Porch charger"
         defaultValue={chosen?.name ?? undefined}
         key={`name-${picked}`}
       />
       <Field
         label="Location"
         name="location"
-        placeholder="Blok A parking"
+        placeholder="Front porch"
         defaultValue={chosen?.location ?? undefined}
         key={`loc-${picked}`}
       />
@@ -125,7 +125,7 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
         <Field
           label="Connector"
           name="connectorType"
-          placeholder="CCS2"
+          placeholder="Type 2"
           defaultValue={chosen?.connectorType ?? undefined}
           key={`conn-${picked}`}
         />
@@ -133,12 +133,20 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
           label="Max power (kW)"
           name="maxPowerKw"
           inputMode="decimal"
-          placeholder="60"
+          placeholder="7.4"
           defaultValue={chosen?.maxPowerKw != null ? String(chosen.maxPowerKw) : undefined}
           key={`kw-${picked}`}
         />
       </div>
-      <Submit idle="Add bay" busy="Adding…" />
+      <Field
+        label="Rate (RM per kWh)"
+        name="ratePerKwh"
+        inputMode="decimal"
+        placeholder="0.90"
+        required
+        hint="What guests pay on this charger. You can change it later; it applies to new charges only."
+      />
+      <Submit idle="Add charger" busy="Adding…" />
       <Notice state={state} />
     </form>
   );
@@ -164,6 +172,35 @@ export function ToggleBayButton({
       {state?.error ? (
         <span className="ml-2 text-[0.6875rem] text-[var(--color-fault-ink)]">{state.error}</span>
       ) : null}
+    </form>
+  );
+}
+
+/** Name, location and price of a registered charger, edited in place. */
+export function EditBayForm({
+  id,
+  name,
+  location,
+  ratePerKwh,
+}: {
+  id: number;
+  name: string;
+  location: string | null;
+  ratePerKwh: number;
+}) {
+  const [state, action] = useActionState<BayState, FormData>(updateBayAction, null);
+  return (
+    <form action={action} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
+      <input type="hidden" name="id" value={id} />
+      <Field label="Name" name="name" defaultValue={name} required />
+      <Field label="Location" name="location" defaultValue={location ?? ""} />
+      <Field label="RM / kWh" name="ratePerKwh" inputMode="decimal" defaultValue={ratePerKwh.toFixed(2)} required />
+      <div className="sm:pb-0.5">
+        <Submit idle="Save" busy="Saving…" />
+      </div>
+      <div className="sm:col-span-4">
+        <Notice state={state} />
+      </div>
     </form>
   );
 }

@@ -1,11 +1,11 @@
-# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-# HICOM Charge â€” runs identically on a laptop and on the future VPS.
+# ─────────────────────────────────────────────────────────────────────────────
+# Plagsini Mini — runs identically on a laptop and on the VPS.
 # Local:  docker compose up --build
 # VPS:    same command. Only .env changes.
 #
 # Deliberately does NOT publish Postgres to the host in a way that survives to
 # production; the app reaches it over the compose network.
-# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ─────────────────────────────────────────────────────────────────────────────
 # Container logs are capped, because they are not capped by default: Docker
 # writes one JSON file per container and grows it forever. On this VPS those
 # files had reached 1.5 GB, alongside 46 GB of build cache, on a box whose real
@@ -21,18 +21,19 @@ services:
   db:
     logging: *logging
     image: postgres:16-alpine
-    container_name: hicom-db
+    container_name: mini-db
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-hicom}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hicom}
-      POSTGRES_DB: ${POSTGRES_DB:-hicom_charge}
+      POSTGRES_USER: ${POSTGRES_USER:-mini}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mini}
+      POSTGRES_DB: ${POSTGRES_DB:-plagsini_mini}
     volumes:
-      - hicom-db-data:/var/lib/postgresql/data
+      - mini-db-data:/var/lib/postgresql/data
     ports:
       # Exposed on loopback only, for local psql/Studio access during dev.
-      - "127.0.0.1:5432:5432"
+      # 5433, not 5432: HICOM's database already holds 5432 on the same VPS.
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hicom}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mini}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -51,9 +52,9 @@ services:
       context: ./web
       dockerfile: Dockerfile
       target: migrator
-    container_name: hicom-migrate
+    container_name: mini-migrate
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hicom}:${POSTGRES_PASSWORD:-hicom}@db:5432/${POSTGRES_DB:-hicom_charge}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mini}:${POSTGRES_PASSWORD:-mini}@db:5432/${POSTGRES_DB:-plagsini_mini}
     depends_on:
       db:
         condition: service_healthy
@@ -66,20 +67,14 @@ services:
       context: ./web
       dockerfile: Dockerfile
       target: runner
-    container_name: hicom-web
+    container_name: mini-web
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hicom}:${POSTGRES_PASSWORD:-hicom}@db:5432/${POSTGRES_DB:-hicom_charge}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mini}:${POSTGRES_PASSWORD:-mini}@db:5432/${POSTGRES_DB:-plagsini_mini}
       PLAGSINI_BASE_URL: ${PLAGSINI_BASE_URL:-https://charger.czeros.tech}
       PLAGSINI_PARTNER_API_KEY: ${PLAGSINI_PARTNER_API_KEY:?set PLAGSINI_PARTNER_API_KEY in .env}
-      PLAGSINI_TENANT: ${PLAGSINI_TENANT:-hicom}
+      PLAGSINI_TENANT: ${PLAGSINI_TENANT:-mini}
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
-      # Push notifications. Absent keys are a supported state: the app runs
-      # normally and the notifications card simply does not appear, rather than
-      # offering a switch that cannot work.
-      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
-      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       # How often the watcher asks the platform whether a charge has ended.
       WATCHER_INTERVAL_MS: ${WATCHER_INTERVAL_MS:-30000}
     ports:
@@ -97,27 +92,27 @@ services:
         limits:
           memory: 512M
 
-  # â”€â”€ Nightly database dump â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  # ── Nightly database dump ──────────────────────────────────────────────────
   # The hosting provider's backup add-on runs weekly and captures the server
-  # image. A week of lost charging records would be visible to every member of
-  # staff who opens their history, so the database gets its own nightly dump.
+  # image. A week of lost charging records is a week of bills the owner can no
+  # longer prove, so the database gets its own nightly dump.
   # Same postgres image as the server, because a dump taken by an older pg_dump
   # than the server refuses to restore.
   backup:
     logging: *logging
     image: postgres:16-alpine
-    container_name: hicom-backup
+    container_name: mini-backup
     environment:
       POSTGRES_HOST: db
-      POSTGRES_USER: ${POSTGRES_USER:-hicom}
-      POSTGRES_DB: ${POSTGRES_DB:-hicom_charge}
-      PGPASSWORD: ${POSTGRES_PASSWORD:-hicom}
+      POSTGRES_USER: ${POSTGRES_USER:-mini}
+      POSTGRES_DB: ${POSTGRES_DB:-plagsini_mini}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-mini}
       BACKUP_DIR: /backups
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
       BACKUP_HOUR: ${BACKUP_HOUR:-18}   # UTC; 18:00 UTC is 02:00 in Malaysia
     volumes:
       - ./ops:/ops:ro
-      - hicom-backups:/backups
+      - mini-backups:/backups
     entrypoint: ["/bin/sh", "/ops/backup-loop.sh"]
     depends_on:
       db:
@@ -129,7 +124,7 @@ services:
           memory: 128M
 
 volumes:
-  hicom-db-data:
+  mini-db-data:
   # Dumps live in their own volume so a `docker compose down -v` on the data
   # volume does not take the backups with it.
-  hicom-backups:
+  mini-backups:

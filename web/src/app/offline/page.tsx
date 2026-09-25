@@ -22,12 +22,12 @@ export default function OfflinePage() {
         No connection
       </h1>
       <p className="mt-3 max-w-[300px] text-[0.9375rem] leading-[1.6] text-[var(--color-ink-muted)]">
-        HICOM Charge needs a signal to talk to the charger. Any session already
+        Plagsini Mini needs a signal to talk to the charger. Any session already
         running is unaffected and keeps charging.
       </p>
 
       <p className="mt-8 text-[0.8125rem] text-[var(--color-ink-muted)]">
-        Move towards the car park entrance and try again.
+        Move to where you have signal and try again.
       </p>
     </main>
   );

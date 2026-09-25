@@ -1,7 +1,8 @@
 import { AdminNav } from "@/components/admin-nav";
 import { requireAdmin } from "@/lib/auth";
 import { listAddableChargers, listBaysForAdmin } from "@/lib/chargers";
-import { AddBayForm, ToggleBayButton } from "@/components/bay-admin";
+import { AddBayForm, EditBayForm, ToggleBayButton } from "@/components/bay-admin";
+import { rm } from "@/lib/money";
 import { Card, PageTitle } from "@/components/ui";
 
 export default async function BaysAdminPage() {
@@ -13,30 +14,32 @@ export default async function BaysAdminPage() {
 
   return (
     <main className="app-panel mx-auto min-h-dvh max-w-3xl px-5 pb-20 pt-8">
-      <PageTitle eyebrow="Administration" title="Charging bays" />
+      <PageTitle eyebrow="Administration" title="Chargers" />
       <p className="rise mt-3 text-[0.875rem] text-[var(--color-ink-muted)]">
-        Bays registered here appear to staff and can be started from the app.
-        Retiring a bay hides it without deleting past charging records.
+        Chargers registered here can be started by guests who scan their QR code.
+        Each has its own price per kWh. Retiring one hides it without deleting
+        past charging records.
       </p>
       <AdminNav active="bays" />
 
       <h2 className="rise mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
-        Registered bays
+        Registered chargers
       </h2>
 
       {bays.length === 0 ? (
         <p className="rise mt-4 text-[0.875rem] text-[var(--color-ink-muted)]">
-          No bays yet. Add the first one below.
+          No chargers yet. Add the first one below.
         </p>
       ) : (
         <div className="surface mt-4 overflow-hidden rounded-[20px] bg-[var(--color-surface)] shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
           {bays.map((b) => (
             <div
               key={b.id}
-              className={`flex items-center justify-between gap-4 border-b border-[var(--color-line)] px-5 py-4 last:border-0 ${
+              className={`border-b border-[var(--color-line)] px-5 py-4 last:border-0 ${
                 b.active ? "" : "[&_*]:text-[var(--color-ink-muted)]"
               }`}
             >
+              <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-[0.9375rem] font-medium text-[var(--color-ink)]">
                   {b.name}
@@ -50,17 +53,22 @@ export default async function BaysAdminPage() {
                   {b.location ?? "No location set"}
                 </div>
                 <div className="mt-1 font-[family-name:var(--font-geist-mono)] text-[0.6875rem] text-[var(--color-ink-muted)]">
-                  {b.chargePointId} · {b.connectorType ?? "—"} · {b.maxPowerKw ?? "—"} kW
+                  {b.chargePointId} · {b.connectorType ?? "—"} · {b.maxPowerKw ?? "—"} kW ·{" "}
+                  <span className="font-semibold text-[var(--color-ink)]">{rm(b.ratePerKwh)}/kWh</span>
                 </div>
               </div>
               <ToggleBayButton id={b.id} active={b.active} />
+              </div>
+              {b.active ? (
+                <EditBayForm id={b.id} name={b.name} location={b.location} ratePerKwh={b.ratePerKwh} />
+              ) : null}
             </div>
           ))}
         </div>
       )}
 
       <h2 className="rise mt-10 text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
-        Add a bay
+        Add a charger
       </h2>
       <Card index={2} className="mt-4 p-5">
         <AddBayForm available={available} />

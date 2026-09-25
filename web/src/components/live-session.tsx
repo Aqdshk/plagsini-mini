@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SocRing } from "@/components/soc-ring";
 import { StopChargeButton } from "@/components/charge-buttons";
 import { CircuitBackdrop } from "@/components/circuit-backdrop";
 import type { LiveSession } from "@/lib/data";
+import { priceFor, rm } from "@/lib/money";
 
 function elapsed(startedAt: string) {
   const ms = Date.now() - new Date(startedAt).getTime();
@@ -70,9 +70,12 @@ function Reading({
 export function LiveSessionView({
   initial,
   demo,
+  ratePerKwh,
 }: {
   initial: LiveSession;
   demo: boolean;
+  /** RM per kWh agreed at start, for the running cost. */
+  ratePerKwh: number;
 }) {
   const router = useRouter();
   const [session, setSession] = useState(initial);
@@ -106,9 +109,10 @@ export function LiveSessionView({
         if (cancelled) return;
 
         if (data.status !== "active") {
-          // Someone stopped it elsewhere, or the vehicle finished. Replace
-          // rather than push: a finished session is not a page to go back to.
-          router.replace("/history");
+          // Stopped at the charger, or the car is full. Straight to the bill.
+          // Replace rather than push: a finished session is not a page to go
+          // back to.
+          router.replace(`/receipt/${encodeURIComponent(session.transactionRef)}`);
           return;
         }
         if (data.live) {
@@ -151,7 +155,7 @@ export function LiveSessionView({
   const energy = (kwh: number | null): { value: string; unit: string } => {
     if (kwh === null) return { value: dash(null), unit: "kWh" };
     if (kwh > 0 && kwh < 1) return { value: Math.round(kwh * 1000).toString(), unit: "Wh" };
-    return { value: kwh.toFixed(1), unit: "kWh" };
+    return { value: kwh.toFixed(2), unit: "kWh" };
   };
   const en = energy(session.energyKwh);
 
@@ -163,19 +167,7 @@ export function LiveSessionView({
 
   return (
     <div className="app-panel mx-auto min-h-dvh max-w-lg px-5 pb-10 pt-10 sm:px-6">
-      {/* Leaving does not stop the charge, and the banner on the bays screen
-          leads straight back here, so this is safe to offer. */}
-      <Link
-        href="/chargers"
-        className="rise inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-[var(--color-ink-muted)] transition hover:text-[var(--color-ink)]"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        Bays
-      </Link>
-
-      <header className="rise mt-5 flex items-end justify-between gap-4">
+      <header className="rise flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
             {session.chargerName}
@@ -248,17 +240,38 @@ export function LiveSessionView({
           />
         </div>
 
-        {/* Readings, hairline-separated rather than floating in a grid. */}
+        {/* The four figures a guest asked for, each in its own cell so none
+            depends on reading the ring: SOC, current, energy and power. */}
         <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
-          <Reading label="Delivered" value={en.value} unit={en.unit} />
+          <Reading label="SOC" value={session.soc === null ? "—" : session.soc.toFixed(0)} unit={session.soc === null ? undefined : "%"} />
+          <Reading label="Current" value={dash(session.currentA)} unit="A" />
+        </div>
+        <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
+          <Reading label="Energy" value={en.value} unit={en.unit} />
+          <Reading label="Power" value={pw.value} unit={pw.unit} />
+        </div>
+        <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
+          <Reading label="Voltage" value={dash(session.voltageV)} unit="V" />
           <Reading label="Duration" value={clock} ticking />
         </div>
-        <div className="relative grid grid-cols-3 divide-x divide-white/8 border-t border-white/8">
-          <Reading label="Power" value={pw.value} unit={pw.unit} />
-          <Reading label="Current" value={dash(session.currentA)} unit="A" />
-          <Reading label="Voltage" value={dash(session.voltageV)} unit="V" />
-        </div>
       </section>
+
+      {/* Running cost. Stated as an estimate: the bill is worked out from the
+          charger's final reading when the session closes. */}
+      <div
+        className="surface rise mt-4 flex items-center justify-between rounded-[20px] border border-white/70 bg-white/[0.93] px-5 py-4 shadow-[0_14px_36px_rgba(0,0,0,0.22)]"
+        style={{ "--index": 2 } as React.CSSProperties}
+      >
+        <div>
+          <div className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
+            Cost so far
+          </div>
+          <div className="mt-0.5 text-[0.75rem] text-[var(--color-ink-muted)]">{rm(ratePerKwh)} / kWh</div>
+        </div>
+        <div className="tnum text-[1.75rem] font-bold leading-none text-[var(--color-ink)]">
+          {rm(priceFor(session.energyKwh, ratePerKwh))}
+        </div>
+      </div>
 
       {stale ? (
         <p className="rise mt-4 rounded-[0.5rem] bg-[var(--color-pending)] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
@@ -269,7 +282,8 @@ export function LiveSessionView({
       <div className="rise mt-7" style={{ "--index": 2 } as React.CSSProperties}>
         <StopChargeButton transactionRef={session.transactionRef} />
         <p className="mt-3 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
-          The cable unlocks a few seconds after the charger confirms.
+          The cable unlocks a few seconds after the charger confirms. You will see
+          the total and how to pay straight after.
         </p>
       </div>
     </div>

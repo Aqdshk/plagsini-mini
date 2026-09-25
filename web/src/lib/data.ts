@@ -50,17 +50,3 @@ export type LiveSession = {
    */
   readingAt: string | null;
 };
-
-export type AdminSession = {
-  transactionRef: string;
-  staffId: number;
-  staffName: string;
-  plate: string;
-  chargerId: string;
-  chargerName: string;
-  startedAt: string;
-  durationMin: number;
-  energyKwh: number;
-  /** Highest power observed during the session. */
-  peakKw: number;
-};

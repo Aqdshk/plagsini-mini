@@ -6,6 +6,13 @@ const nextConfig: NextConfig = {
   // means this app runs on any bare VPS — no Vercel-specific runtime.
   output: "standalone",
 
+  // The DuitNow QR upload goes through a server action, whose default body
+  // limit is 1 MB. The action itself rejects images over 1 MB; this leaves
+  // room for the form fields around it.
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
+
   // The PWA service worker and manifest must never be cached stale, otherwise a
   // deploy can leave installed clients pinned to an old shell indefinitely.
   async headers() {

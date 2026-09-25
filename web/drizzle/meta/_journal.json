@@ -5,43 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1788854264059,
+      "when": 1790324473303,
       "tag": "0000_init",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1788939239056,
-      "tag": "0001_chargers",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1789606027573,
-      "tag": "0002_push",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1789720904685,
-      "tag": "0003_push_opt_in",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1789974042376,
-      "tag": "0004_session_alerts",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1790223052743,
-      "tag": "0005_one_active_session",
       "breakpoints": true
     }
   ]

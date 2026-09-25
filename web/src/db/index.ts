@@ -21,15 +21,15 @@ type Db = ReturnType<typeof drizzle<typeof schema>>;
  * each save and eventually exhausts Postgres connections.
  */
 const globalForDb = globalThis as unknown as {
-  __hicomSql?: ReturnType<typeof postgres>;
-  __hicomDb?: Db;
+  __miniSql?: ReturnType<typeof postgres>;
+  __miniDb?: Db;
 };
 
 function connect(): Db {
-  if (globalForDb.__hicomDb) return globalForDb.__hicomDb;
+  if (globalForDb.__miniDb) return globalForDb.__miniDb;
 
   const sql =
-    globalForDb.__hicomSql ??
+    globalForDb.__miniSql ??
     postgres(env.databaseUrl, {
       max: 10,
       idle_timeout: 20,
@@ -46,8 +46,8 @@ function connect(): Db {
   // dropped it on the floor. Postgres allows a hundred clients; with the
   // watcher polling and a few phones on the bay list, the app reached that in
   // minutes and every page then failed with "sorry, too many clients already".
-  globalForDb.__hicomSql = sql;
-  globalForDb.__hicomDb = instance;
+  globalForDb.__miniSql = sql;
+  globalForDb.__miniDb = instance;
   return instance;
 }
 

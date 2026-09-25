@@ -3,6 +3,8 @@ import QRCode from "qrcode";
 import { requireAdmin } from "@/lib/auth";
 import { listBaysForAdmin } from "@/lib/chargers";
 import { env } from "@/lib/env";
+import { getSettings } from "@/lib/settings";
+import { rm } from "@/lib/money";
 
 /**
  * Printable QR artwork, one card per bay.
@@ -18,6 +20,7 @@ import { env } from "@/lib/env";
 export default async function QrSheetPage() {
   await requireAdmin();
   const bays = (await listBaysForAdmin()).filter((b) => b.active);
+  const site = await getSettings();
 
   const cards = await Promise.all(
     bays.map(async (b) => ({
@@ -42,8 +45,8 @@ export default async function QrSheetPage() {
           QR codes
         </h1>
         <p className="mt-3 max-w-xl text-[0.875rem] text-[var(--color-ink-muted)]">
-          One card per active bay. Print this page, cut along the cards and fix
-          each one to its own bay. Scanning opens that bay directly, so the
+          One card per active charger. Print this page, cut along the cards and fix
+          each one to its own charger. Scanning opens that bay directly, so the
           codes are not interchangeable.
         </p>
         <AdminNav active="qr" />
@@ -54,7 +57,7 @@ export default async function QrSheetPage() {
 
       {bays.length === 0 ? (
         <p className="mt-10 text-[0.875rem] text-[var(--color-ink-muted)]">
-          No active bays to print.
+          No active chargers to print.
         </p>
       ) : (
         <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 print:grid-cols-2 print:gap-4">
@@ -64,7 +67,7 @@ export default async function QrSheetPage() {
               className="surface break-inside-avoid rounded-[20px] border border-[var(--color-line)] bg-white p-6 text-center print:border-black"
             >
               <div className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
-                HICOM Charge
+                {site.siteName}
               </div>
               <div className="mt-2 font-[family-name:var(--font-instrument-serif)] text-[1.875rem] leading-none tracking-[-0.02em] text-[var(--color-ink)]">
                 {c.name}
@@ -78,8 +81,11 @@ export default async function QrSheetPage() {
               <div className="mt-4 text-[0.8125rem] font-medium text-[var(--color-ink)]">
                 Scan to start charging
               </div>
+              <div className="mt-2 text-[1.25rem] font-bold text-[var(--color-ink)]">
+                {rm(c.ratePerKwh)} / kWh
+              </div>
               <div className="mt-1 text-[0.6875rem] text-[var(--color-ink-muted)]">
-                Point your phone camera at the code
+                Pay after charging by DuitNow QR
               </div>
               <div className="mt-3 border-t border-[var(--color-line)] pt-3 font-[family-name:var(--font-geist-mono)] text-[0.625rem] text-[var(--color-ink-muted)]">
                 {c.chargePointId}

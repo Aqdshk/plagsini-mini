@@ -25,7 +25,7 @@ import { useCallback, useEffect, useState } from "react";
 const CHECK_EVERY_MS = 15 * 60_000;
 
 /** Reloading in a loop helps nobody, so a failed update is only tried once. */
-const RELOAD_GUARD = "hicom:updating";
+const RELOAD_GUARD = "mini:updating";
 
 export function UpdateWatcher({ buildId }: { buildId: string }) {
   const [stale, setStale] = useState(false);

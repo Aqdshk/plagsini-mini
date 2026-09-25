@@ -32,7 +32,7 @@ export const env = {
   get plagsiniKey() {
     return required("PLAGSINI_PARTNER_API_KEY");
   },
-  tenant: process.env.PLAGSINI_TENANT ?? "hicom",
+  tenant: process.env.PLAGSINI_TENANT ?? "mini",
   get databaseUrl() {
     return required("DATABASE_URL");
   },

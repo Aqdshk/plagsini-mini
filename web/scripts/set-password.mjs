@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Set a staff member's password from the command line.
+ * Set an admin's password from the command line.
  *
- *   node scripts/set-password.mjs aqid@hicom.com.my "new-password"
+ *   node scripts/set-password.mjs owner@example.com "new-password"
  *
  * For recovering an account when nobody can sign in, and for setting up a test
  * login. There is deliberately no forgotten-password flow in the app itself:
- * this is an internal tool for a single site, and an email reset flow is a
+ * this is a tool for a single property, and an email reset flow is a
  * whole subsystem to build, secure and maintain for a problem that a person
  * with server access can solve in one command.
  *
@@ -60,16 +60,16 @@ const hash = `scrypt$${salt.toString("hex")}$${key.toString("hex")}`;
 const sql = postgres(url, { max: 1 });
 try {
   const rows = await sql`
-    update staff set password_hash = ${hash}
+    update admins set password_hash = ${hash}
     where email = ${email}
-    returning name, email, role
+    returning name, email
   `;
   if (rows.length === 0) {
-    console.error(`No staff account found for ${email}.`);
+    console.error(`No admin account found for ${email}.`);
     process.exit(1);
   }
   // Existing sessions keep working; sign out everywhere if that matters.
-  console.log(`Password set for ${rows[0].name} <${rows[0].email}> (${rows[0].role}).`);
+  console.log(`Password set for ${rows[0].name} <${rows[0].email}>.`);
 } finally {
   await sql.end();
 }

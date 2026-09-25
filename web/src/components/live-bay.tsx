@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ChargerStatus } from "@/lib/data";
 import { StatusBadge } from "@/components/ui";
-import { StartChargeButton } from "@/components/charge-buttons";
+import { StartChargeForm, type GuestDefaults } from "@/components/charge-buttons";
 
 /**
  * A bay's status, kept live while someone is looking at it.
@@ -32,14 +32,14 @@ type Snap = { status: ChargerStatus; startable: boolean };
 const NOT_STARTABLE: Record<ChargerStatus, string> = {
   available: "Plug the cable into your car. Start unlocks as soon as the charger detects it.",
   preparing: "Cable detected. One moment.",
-  charging: "A charge is already running on this bay.",
+  charging: "Someone is already charging here.",
   finishing:
     "That charge has finished. Unplug the cable and plug it in again to start another one.",
   suspended:
     "Charging is paused. If you have finished, unplug the cable and plug it in again to start a new charge.",
-  reserved: "This bay is reserved.",
-  offline: "This bay is not reachable right now. Try another bay, or check back shortly.",
-  fault: "This bay has a fault. Please use another bay.",
+  reserved: "This charger is reserved.",
+  offline: "This charger is not reachable right now. Check back shortly.",
+  fault: "This charger has a fault. Please contact the owner.",
 };
 
 const POLL_MS = 3_000;
@@ -105,46 +105,44 @@ export function LiveStatusBadge({ id, initial }: { id: string; initial: Snap }) 
   return <StatusBadge status={status} />;
 }
 
-export function LiveStartButton({
+export function LiveStartForm({
   id,
   initial,
-  signedIn = true,
-  autoStart = false,
-  unavailableLabel = "Unavailable",
+  ratePerKwh,
+  defaults,
 }: {
   id: string;
   initial: Snap;
-  /** False on the QR page before sign-in, where start leads to the sign-in form. */
-  signedIn?: boolean;
-  autoStart?: boolean;
-  unavailableLabel?: string;
+  ratePerKwh: number;
+  defaults: GuestDefaults;
 }) {
   const { status, startable } = useBayStatus(id, initial);
 
-  const label = status === "available" ? "Plug in the cable to start" : unavailableLabel;
-
   const hint = startable
     ? status === "preparing"
-      ? signedIn
-        ? "Cable detected. Tap start when you are ready."
-        : "Cable detected. You will be asked to sign in next."
+      ? "Cable detected. Fill in your details and tap start."
       : "Ready to start."
     : NOT_STARTABLE[status];
 
   return (
     <div className="space-y-3">
-      <StartChargeButton
-        chargerId={id}
-        disabled={!startable}
-        disabledLabel={label}
-        // Only ever from the first render. If the cable came out while they
-        // were signing in, a charge must not start by itself later when it
-        // goes back in.
-        autoStart={autoStart && initial.startable}
-      />
-      <p className="text-center text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]" aria-live="polite">
+      <p
+        className={`rounded-[12px] px-4 py-3 text-center text-[0.8125rem] leading-[1.5] ${
+          startable
+            ? "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
+            : "bg-[var(--color-idle)] text-[var(--color-idle-ink)]"
+        }`}
+        aria-live="polite"
+      >
         {hint}
       </p>
+      <StartChargeForm
+        chargerId={id}
+        ratePerKwh={ratePerKwh}
+        defaults={defaults}
+        disabled={!startable}
+        disabledLabel={status === "available" ? "Plug in the cable to start" : "Charger unavailable"}
+      />
     </div>
   );
 }

@@ -114,11 +114,13 @@ export type BayView = {
   location: string;
   connectorType: string;
   maxPowerKw: number;
+  /** RM per kWh a guest pays on this bay. */
+  ratePerKwh: number;
   status: ChargerStatus;
 };
 
 /**
- * OCPP connector status to what a member of staff needs to know.
+ * OCPP connector status to what a guest needs to know.
  *
  * Compared case-insensitively because chargers are inconsistent about it:
  * OCPP 1.6 defines "SuspendedEVSE", and firmware in the field sends that,
@@ -204,6 +206,7 @@ export async function listBays(): Promise<BayView[]> {
       location: c.location ?? "",
       connectorType: c.connectorType ?? "—",
       maxPowerKw: c.maxPowerKw ?? 0,
+      ratePerKwh: c.ratePerKwh,
       status,
     };
   });
@@ -227,8 +230,8 @@ export async function listBaysForAdmin() {
  *
  * The admin screen used to ask for the charge point id as free text, which
  * assumed the person filling the form knows an identifier that only exists
- * inside PlagSini. A HICOM administrator has no way to know it, has to ask C
- * Zero for the list, and a single typo produces a bay that looks correct,
+ * inside PlagSini. An owner has no way to know it, has to ask C Zero for the
+ * list, and a single typo produces a bay that looks correct,
  * prints a correct-looking QR code, and fails only when somebody is standing
  * at the charger holding a cable.
  *

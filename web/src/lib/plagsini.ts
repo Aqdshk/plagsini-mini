@@ -1,7 +1,7 @@
 /**
  * PlagSini (C Zero) partner API client.
  *
- * This is the whole reason HICOM Charge needs a server side at all. The partner
+ * This is the whole reason Plagsini Mini needs a server side at all. The partner
  * API authenticates with a bearer-equivalent header, X-Partner-API-Key, that
  * grants the power to start and stop real chargers. It must never be shipped to
  * a browser, so every call in this file runs in a route handler or server
@@ -13,8 +13,9 @@
  *   POST /api/partner/charging/stop            -> idempotent
  *   GET  /api/partner/charging/sessions/{ref}  -> live session state
  *
- * Amount is deliberately never sent: HICOM runs no payment, so sessions are
- * open-ended and stop only when the user, the EV, or an operator ends them.
+ * Amount is deliberately never sent. The guest pays the owner after charging,
+ * for the kWh actually delivered, so sessions are open-ended and stop only when
+ * the guest, the EV, or the owner ends them.
  */
 import "server-only";
 import { env } from "./env";
@@ -92,8 +93,8 @@ export type StartResult = {
 };
 
 /**
- * Begin a charge. `customerId` is the HICOM-side user id; PlagSini does not
- * validate it and only writes it to its audit log, so HICOM's own database
+ * Begin a charge. `customerId` is an opaque id for our session row; PlagSini
+ * does not validate it and only writes it to its audit log, so this database
  * remains the source of truth for "who charged what".
  */
 export function startCharging(input: {

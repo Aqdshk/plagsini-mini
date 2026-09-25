@@ -1,35 +1,21 @@
 import { notFound, redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { chargeSessions } from "@/db/schema";
-import { requireStaff } from "@/lib/auth";
 import { readLive } from "@/lib/charging";
+import { sessionForDevice } from "@/lib/guest";
 import { isPlagsiniLive } from "@/lib/env";
 import { LiveSessionView } from "@/components/live-session";
 
-export default async function SessionPage({
-  params,
-}: {
-  params: Promise<{ ref: string }>;
-}) {
-  const me = await requireStaff();
+export default async function SessionPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-
-  const [row] = await db
-    .select()
-    .from(chargeSessions)
-    .where(eq(chargeSessions.transactionRef, ref))
-    .limit(1);
-
-  // Someone else's session is indistinguishable from one that does not exist.
-  if (!row || row.staffId !== me.id) notFound();
-  if (row.status !== "active") redirect("/history");
+  const row = await sessionForDevice(decodeURIComponent(ref));
+  if (!row) notFound();
+  if (row.status !== "active") redirect(`/receipt/${encodeURIComponent(row.transactionRef)}`);
 
   const live = await readLive(row.transactionRef, row.startedAt, row.chargerId);
 
   return (
     <LiveSessionView
       demo={!isPlagsiniLive()}
+      ratePerKwh={row.ratePerKwh}
       initial={
         live ?? {
           transactionRef: row.transactionRef,

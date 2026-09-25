@@ -3,8 +3,7 @@
 #
 # The hosting provider's backup add-on runs weekly and captures the server
 # image. That is the wrong granularity for this data: a week of lost charging
-# records is visible to every member of staff who opens their history, and to
-# management in the report. This covers the gap for the cost of a cron loop.
+# records is a week of bills the owner can no longer prove. This covers the gap for the cost of a cron loop.
 #
 # Runs inside a postgres image so pg_dump matches the server version exactly. A
 # dump taken by an older pg_dump than the server refuses to restore.
@@ -13,7 +12,7 @@ set -eu
 DIR="${BACKUP_DIR:-/backups}"
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
-OUT="$DIR/hicom-$STAMP.sql.gz"
+OUT="$DIR/mini-$STAMP.sql.gz"
 
 mkdir -p "$DIR"
 
@@ -21,8 +20,8 @@ mkdir -p "$DIR"
 # without hand-editing it first, which is exactly when nobody has time to.
 pg_dump \
   --host="${POSTGRES_HOST:-db}" \
-  --username="${POSTGRES_USER:-hicom}" \
-  --dbname="${POSTGRES_DB:-hicom_charge}" \
+  --username="${POSTGRES_USER:-mini}" \
+  --dbname="${POSTGRES_DB:-plagsini_mini}" \
   --clean --if-exists --no-owner --no-privileges \
   | gzip -9 > "$OUT.tmp"
 
@@ -42,5 +41,5 @@ if ! gzip -t "$OUT"; then
   exit 1
 fi
 
-DELETED="$(find "$DIR" -name 'hicom-*.sql.gz' -mtime "+$KEEP_DAYS" -print -delete | wc -l)"
+DELETED="$(find "$DIR" -name 'mini-*.sql.gz' -mtime "+$KEEP_DAYS" -print -delete | wc -l)"
 echo "$(date -u +%FT%TZ) retention: kept ${KEEP_DAYS}d, removed $DELETED old dump(s)"

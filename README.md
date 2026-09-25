@@ -1,72 +1,73 @@
-# HICOM Charge
+# Plagsini Mini
 
-Internal EV charging PWA for HICOM. Staff register, start and stop a charge, and
-watch it live. No payment: sessions are open-ended and settled internally.
+EV charging PWA for a personal property: a house, a homestay, a small shop.
+A guest scans the QR sticker on the charger, reads the price and how to
+charge, enters a name and phone number, and starts. The live screen shows
+SOC, current, energy and power. When the charge ends the guest sees the total
+(kWh × the charger's rate) and the owner's DuitNow QR, and pays. The owner
+marks it paid in the admin screens.
+
+Built from HICOM Charge (`Aqdshk/hicom-charge`), same stack and deploy shape.
 
 ## Shape
 
 ```
-staff browser  ->  HICOM Charge (this app)  ->  PlagSini / C Zero  ->  charger
-                   Next.js + Postgres          charger.czeros.tech    OCPP
+guest phone  ->  Plagsini Mini (this app)  ->  PlagSini / C Zero  ->  charger
+                 Next.js + Postgres            charger.czeros.tech     OCPP
 ```
 
-This app is both the PWA and the thin backend behind it. The PlagSini partner
-API key lives only in server-side route handlers and never reaches the browser.
-HICOM owns all staff data (name, plate, email, phone); PlagSini stores none of
-it and receives only an opaque `customer_id` for its audit trail.
+The PlagSini partner API key lives only in server-side code. PlagSini is given
+an opaque `guest-<id>` customer id; the guest's name and phone stay here.
 
-## Run it
+- **Guests** have no account. The browser that starts a charge gets a random
+  device cookie, and only that browser can watch, stop, or see the bill for
+  its charges.
+- **Owner** signs in at `/login`. There is no sign-up page; accounts are made
+  with `scripts/create-admin.mjs`.
+- **Rate** is per charger, RM per kWh, set in Admin → Chargers. It is copied
+  onto each session at start, so changing the price never reprices an old bill.
+- **Payment** is manual: DuitNow QR, payee name and a note set in Admin →
+  Payment. The guest can tap "I have paid"; only the owner can mark it paid.
+
+## Screens
+
+| Path | Who | What |
+| --- | --- | --- |
+| `/c/<charge point id>` | guest | QR landing: price, steps, details form, start |
+| `/session/<ref>` | guest | live SOC, A, kWh, kW, V, duration, cost so far, stop |
+| `/receipt/<ref>` | guest | total, DuitNow QR, reference to put in the transfer |
+| `/` | guest | this phone's charges and anything unpaid |
+| `/admin` | owner | sessions, mark paid / waive, month totals, CSV |
+| `/admin/bays` | owner | chargers and their rates |
+| `/admin/payment` | owner | property name, DuitNow QR, payee, contact |
+| `/admin/qr` | owner | printable QR stickers with the rate on them |
+
+## Run it locally
 
 ```bash
-cp .env.example .env      # fill PLAGSINI_PARTNER_API_KEY and AUTH_SECRET
-docker compose up --build
-```
-
-App on http://localhost:3000.
-
-For fast iteration without rebuilding the image:
-
-```bash
+cp .env.example .env
 docker compose up -d db
-cd web && cp ../.env.example .env.local && npm run dev
+cd web && cp ../.env.example .env.local
+npx drizzle-kit migrate
+node scripts/create-admin.mjs owner@example.com "Owner" "password123"
+npm run dev -- -p 3100
 ```
 
-## Where it runs today
+With `PLAGSINI_PARTNER_API_KEY=replace-me` the app runs on simulated chargers
+and says so on every screen. Add a charger by typing any charge point id in
+Admin → Chargers, then open `/c/<that id>`.
 
-Parked on the PlagSini VPS until HICOM provides one, as its own compose project
-beside the CSMS stack. Every command needs `-p hicom` or it acts on the wrong
-stack.
+## Going live
 
-- Live at https://hicom.plagsini.com, behind nginx with certbot TLS.
-- Source on the server is `~/hicom`, a git checkout of
-  `github.com/Aqdshk/hicom-charge` pulled with a read-only deploy key.
-  `.env` lives only there; it is git-ignored, so deploys never touch it.
-- Containers: `hicom-web` (127.0.0.1:3200), `hicom-db`, `hicom-backup`.
+Needed on the PlagSini side:
 
-Deploy through GitHub Actions, never by hand:
+1. Tenant `mini` (created 2026-09-25).
+2. The owner's chargers moved into it: CSMS dashboard → Chargers → Actions →
+   Edit charger → Tenant.
+3. A partner key issued with `controls_tenant=mini`, put in the server `.env`.
 
-```bash
-gh workflow run deploy.yml -f ref=master
-```
-
-`deploy.yml` refuses a commit whose CI run (`test.yml`: lint, typecheck,
-build) did not pass. It moves the server checkout to that exact commit,
-removes untracked files, builds, runs `migrate` before swapping `web`, checks
-the container is on the new image, and waits for `/api/version`.
-
-The server used to be updated with `git archive` + `tar`. `tar` only adds and
-overwrites, so a file deleted from the repo stayed on the server:
-`public/sw.js` lived on after it became a route, and a static file wins over a
-route, so the server kept serving the old service worker. `git clean` in the
-deploy is what stops that happening again.
-
-## Migrating to the HICOM VPS
-
-Nothing in the code assumes a host. Copy this directory up, put the real values
-in `.env`, run the same `docker compose up --build -d`, and point a domain at
-port 3000 through nginx with TLS. That is the whole migration.
-
-Two things must be arranged on the PlagSini side first:
-
-1. A partner key issued with `controls_tenant=hicom`.
-2. The HICOM chargers tagged with `chargers.tenant = 'hicom'`.
+Deploy through GitHub Actions (`deploy.yml`, manual), the same as HICOM:
+compose project `mini`, containers `mini-web` (127.0.0.1:3300), `mini-db`
+(127.0.0.1:5433), `mini-backup`, checkout at `~/mini`, nginx vhost
+`ops/nginx/mini.conf`. Every compose command on the server needs `-p mini`,
+because the CSMS and HICOM live on the same box.

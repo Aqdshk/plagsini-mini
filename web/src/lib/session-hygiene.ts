@@ -8,10 +8,9 @@ import { stopCharging } from "@/lib/plagsini";
 /**
  * Closing sessions nobody ever stopped.
  *
- * The app allows one active session per person, which is the right rule and
- * also the trap: someone who drives off without pressing stop is locked out of
- * charging forever, and their bay reads as busy to everyone else. Nothing in
- * the app would ever clear it.
+ * The app allows one active session per bay, which is the right rule and
+ * also the trap: a guest who drives off without pressing stop leaves the bay
+ * reading as busy to everyone else, and nothing would ever clear it.
  *
  * There is no scheduler here on purpose. A cron container is a second thing to
  * deploy, monitor and forget about, for a job that only matters at the moment
@@ -44,16 +43,16 @@ export async function closeStaleSessions(): Promise<number> {
       try {
         await stopCharging({
           transactionRef: row.transactionRef,
-          customerId: String(row.staffId),
+          customerId: `guest-${row.id}`,
         });
       } catch {
         reason = `Auto-closed after ${MAX_SESSION_HOURS}h, remote stop failed`;
       }
     }
 
-    // Energy is left null rather than guessed. A made-up figure would flow
-    // straight into the management report and be indistinguishable from a
-    // measured one.
+    // Energy and amount are left null rather than guessed. A made-up figure
+    // would become a bill; the owner decides what is owed from the admin
+    // screen instead.
     await db
       .update(chargeSessions)
       .set({

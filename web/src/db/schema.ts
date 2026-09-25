@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  numeric,
   pgTable,
   real,
   serial,
@@ -12,150 +13,62 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * HICOM Charge schema.
+ * Plagsini Mini schema.
  *
- * This database is the only place staff identity exists. PlagSini is handed an
- * opaque customer_id and stores none of it, which is what keeps staff personal
- * data on the HICOM side. The flip side is that if a row is missing here, no
- * report can ever be reconstructed from PlagSini later.
+ * One deployment serves one property owner. The people charging are guests:
+ * they give a name and a phone number at the charger and never make an
+ * account. The only accounts are the owner's admin logins.
+ *
+ * PlagSini is handed an opaque customer id and stores none of the guest's
+ * details, so this database is the only record of who charged and whether
+ * they paid. If a row is missing here, no bill can be reconstructed later.
  */
 
-export const staff = pgTable(
-  "staff",
+/** Owner and anyone they trust to run the admin screens. */
+export const admins = pgTable(
+  "admins",
   {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
-    /** Stored uppercase, spaces stripped, so "wxy 1234" and "WXY1234" match. */
-    plate: text("plate").notNull(),
     email: text("email").notNull(),
-    phone: text("phone").notNull(),
     passwordHash: text("password_hash").notNull(),
-    /** "staff" sees only their own charging; "admin" sees the whole site. */
-    role: text("role").notNull().default("staff"),
     active: boolean("active").notNull().default(true),
-    /**
-     * Whether this person turned charging notifications on. Kept on the
-     * account, not in the browser, because signing out has to stop the pushes
-     * (see sign-out.tsx) while signing back in has to start them again without
-     * the person finding the switch a second time.
-     */
-    pushOptIn: boolean("push_opt_in").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [
-    // Case differences must not create a second account for the same person.
-    uniqueIndex("staff_email_unique").on(t.email),
-    uniqueIndex("staff_plate_unique").on(t.plate),
-  ],
+  (t) => [uniqueIndex("admins_email_unique").on(t.email)],
 );
 
 /**
- * Server-side login sessions. A random token is stored as a hash so a database
- * read alone cannot be replayed as a login, the same reasoning PlagSini applies
- * to partner API keys.
+ * Admin login sessions. The cookie carries a random token; only its hash is
+ * stored, so a database read alone cannot be replayed as a login.
  */
 export const authSessions = pgTable(
   "auth_sessions",
   {
     id: serial("id").primaryKey(),
-    staffId: integer("staff_id")
+    adminId: integer("admin_id")
       .notNull()
-      .references(() => staff.id, { onDelete: "cascade" }),
+      .references(() => admins.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("auth_sessions_token_unique").on(t.tokenHash),
-    index("auth_sessions_staff_idx").on(t.staffId),
+    index("auth_sessions_admin_idx").on(t.adminId),
   ],
 );
-
-/**
- * One row per charge, written when the session starts and completed when it
- * ends. `transactionRef` is PlagSini's handle for the same session.
- *
- * The final figures are copied here rather than fetched on demand: PlagSini
- * prunes nothing today, but a report that depends on a live call to another
- * company's API is a report that breaks the day that API is down.
- */
-export const chargeSessions = pgTable(
-  "charge_sessions",
-  {
-    id: serial("id").primaryKey(),
-    transactionRef: text("transaction_ref").notNull(),
-    staffId: integer("staff_id")
-      .notNull()
-      .references(() => staff.id),
-    chargerId: text("charger_id").notNull(),
-    chargerName: text("charger_name"),
-    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
-    endedAt: timestamp("ended_at", { withTimezone: true }),
-    /** "active" until a stop is confirmed, then "completed" or "failed". */
-    status: text("status").notNull().default("active"),
-    durationSec: integer("duration_sec"),
-    energyKwh: real("energy_kwh"),
-    /** Highest power observed while charging, for the admin report. */
-    peakKw: real("peak_kw"),
-    /** Last state of charge seen, null when the charger never reported it. */
-    lastSoc: real("last_soc"),
-    stopReason: text("stop_reason"),
-    /**
-     * When the "charging finished" push went out. The watcher claims a row by
-     * writing this in the same UPDATE that reads it, so two app instances can
-     * never both notify the same person about the same session.
-     */
-    notifiedAt: timestamp("notified_at", { withTimezone: true }),
-    /** When the "charging started" push went out, claimed the same way. */
-    startNotifiedAt: timestamp("start_notified_at", { withTimezone: true }),
-    /**
-     * A problem the watcher is currently seeing on a running session: "fault",
-     * "offline", "paused_ev" (the car stopped drawing) or "paused_evse" (the
-     * charger stopped supplying). Null while charging normally.
-     *
-     * Kept with the time it was first seen and the time the driver was told,
-     * so a condition must persist before anyone is alerted (a charger blinking
-     * offline for one poll is not news), each episode alerts once, and the
-     * driver is told when it clears only if they were told it started.
-     */
-    alertKind: text("alert_kind"),
-    alertSince: timestamp("alert_since", { withTimezone: true }),
-    alertNotifiedAt: timestamp("alert_notified_at", { withTimezone: true }),
-  },
-  (t) => [
-    uniqueIndex("charge_sessions_ref_unique").on(t.transactionRef),
-    index("charge_sessions_staff_idx").on(t.staffId),
-    // The admin report filters by period, so this is the index it will use.
-    index("charge_sessions_started_idx").on(t.startedAt),
-    /**
-     * One running charge per person, enforced by the database.
-     *
-     * The rule was checked in code first: read for an active session, then
-     * start one. Two taps a moment apart both read nothing and both started a
-     * charge, which is two bays held by one person and two rows the app then
-     * cannot tell apart. A partial unique index makes the second insert fail
-     * instead, and the code turns that into the same sentence the check would
-     * have produced.
-     */
-    uniqueIndex("charge_sessions_one_active_per_staff")
-      .on(t.staffId)
-      .where(sql`${t.status} = 'active'`),
-  ],
-);
-
-export type Staff = typeof staff.$inferSelect;
-export type ChargeSession = typeof chargeSessions.$inferSelect;
 
 /**
  * Charging bays.
  *
- * Only static configuration lives here: what the bay is called, where it is,
- * what it can deliver. Live state (available, in use, offline) is never stored,
- * because a stored status is a status that goes stale the moment a charger
- * drops off the network. It is derived at read time instead.
+ * Only static configuration lives here. Live state (available, in use,
+ * offline) is derived at read time, because a stored status goes stale the
+ * moment a charger drops off the network.
  *
- * `chargePointId` is the identifier PlagSini and the charger itself use, so it
- * is the join key to everything on the platform side.
+ * `ratePerKwh` is what a guest pays per kWh on this bay, in RM. It is copied
+ * onto each session when the charge starts, so changing the price later never
+ * rewrites what an earlier guest was told they would pay.
  */
 export const chargers = pgTable(
   "chargers",
@@ -166,7 +79,10 @@ export const chargers = pgTable(
     location: text("location"),
     connectorType: text("connector_type"),
     maxPowerKw: real("max_power_kw"),
-    /** Retired bays are hidden from staff but kept so history still resolves. */
+    ratePerKwh: numeric("rate_per_kwh", { precision: 10, scale: 2, mode: "number" })
+      .notNull()
+      .default(0),
+    /** Retired bays are hidden from guests but kept so history still resolves. */
     active: boolean("active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -175,46 +91,93 @@ export const chargers = pgTable(
 );
 
 /**
- * Web Push subscriptions, one row per browser install.
+ * One row per charge, written when the session starts and completed when it
+ * ends. `transactionRef` is PlagSini's handle for the same session.
  *
- * The endpoint is the address the push service gave that specific browser, and
- * the two keys encrypt the payload so neither Google nor Apple can read what
- * we send. None of it is a secret we chose, and none of it identifies the
- * device beyond what the browser already handed out, but it is still personal
- * data: it lives here rather than in PlagSini for the same reason staff names
- * do.
- *
- * Keyed on the endpoint rather than on the person, because one member of staff
- * may install the app on a phone and a tablet and expect both to buzz. A
- * browser that resubscribes reports the same endpoint, so an upsert on it keeps
- * the table from growing a row per app launch.
+ * Guests have no account, so a session belongs to the browser that started
+ * it: `deviceTokenHash` is the hash of a random token kept in that browser's
+ * cookie. Only that browser can watch, stop or see the bill for the charge.
  */
-export const pushSubscriptions = pgTable(
-  "push_subscriptions",
+export const chargeSessions = pgTable(
+  "charge_sessions",
   {
     id: serial("id").primaryKey(),
-    staffId: integer("staff_id")
-      .notNull()
-      .references(() => staff.id, { onDelete: "cascade" }),
-    endpoint: text("endpoint").notNull(),
-    p256dh: text("p256dh").notNull(),
-    auth: text("auth").notNull(),
-    /** Only to help an admin recognise a device in the list; never parsed. */
-    userAgent: text("user_agent"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    transactionRef: text("transaction_ref").notNull(),
+    deviceTokenHash: text("device_token_hash").notNull(),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone").notNull(),
+    /** Optional, stored uppercase with spaces stripped. */
+    plate: text("plate"),
+    chargerId: text("charger_id").notNull(),
+    chargerName: text("charger_name"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** "active" until a stop is confirmed, then "completed", "failed" or "expired". */
+    status: text("status").notNull().default("active"),
+    durationSec: integer("duration_sec"),
+    energyKwh: real("energy_kwh"),
+    peakKw: real("peak_kw"),
+    lastSoc: real("last_soc"),
+    stopReason: text("stop_reason"),
     /**
-     * Consecutive send failures. A push service answers 404 or 410 when the
-     * user has uninstalled the app, and that subscription is deleted outright.
-     * This counter is for the softer failures, where retrying forever would
-     * mean every future notification waits on a device that is never coming
-     * back.
+     * When the watcher closed this row. Claimed in the same UPDATE that reads
+     * it, so two app instances can never both close the same session.
      */
-    failureCount: integer("failure_count").notNull().default(0),
+    closedByWatcherAt: timestamp("closed_by_watcher_at", { withTimezone: true }),
+
+    /* ── Billing ─────────────────────────────────────────────────────────── */
+
+    /** Price per kWh the guest agreed to at start, copied from the bay. */
+    ratePerKwh: numeric("rate_per_kwh", { precision: 10, scale: 2, mode: "number" }).notNull(),
+    /**
+     * energyKwh x ratePerKwh, rounded to the sen, written when the session
+     * closes. Null while charging, and for a session closed with no measured
+     * energy, where the owner decides what is owed.
+     */
+    amount: numeric("amount", { precision: 10, scale: 2, mode: "number" }),
+    /** "unpaid" until the owner confirms the transfer, then "paid" or "waived". */
+    paymentStatus: text("payment_status").notNull().default("unpaid"),
+    /** The guest tapped "I have paid". A claim for the owner to check, not proof. */
+    customerPaidClaimAt: timestamp("customer_paid_claim_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    paymentNote: text("payment_note"),
   },
   (t) => [
-    // One row per browser. Resubscribing updates rather than duplicates.
-    uniqueIndex("push_subscriptions_endpoint_unique").on(t.endpoint),
-    index("push_subscriptions_staff_idx").on(t.staffId),
+    uniqueIndex("charge_sessions_ref_unique").on(t.transactionRef),
+    index("charge_sessions_device_idx").on(t.deviceTokenHash),
+    index("charge_sessions_started_idx").on(t.startedAt),
+    index("charge_sessions_payment_idx").on(t.paymentStatus),
+    /**
+     * One running charge per bay, enforced by the database.
+     *
+     * Two guests tapping start on the same bay a moment apart would both pass a
+     * read-then-insert check. A partial unique index makes the second insert
+     * fail instead.
+     */
+    uniqueIndex("charge_sessions_one_active_per_charger")
+      .on(t.chargerId)
+      .where(sql`${t.status} = 'active'`),
   ],
 );
 
+/**
+ * Owner-editable settings. Always exactly one row, id 1.
+ *
+ * The DuitNow QR is stored as a data URL. It is one small image, read on every
+ * receipt, and keeping it in the database means backups carry it and there is
+ * no upload directory to mount, back up or forget on a server move.
+ */
+export const settings = pgTable("settings", {
+  id: integer("id").primaryKey().default(1),
+  siteName: text("site_name").notNull().default("Plagsini Mini"),
+  payeeName: text("payee_name"),
+  duitnowQr: text("duitnow_qr"),
+  paymentNote: text("payment_note"),
+  /** Shown on the receipt so a guest who cannot pay by QR can still reach the owner. */
+  contactPhone: text("contact_phone"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Admin = typeof admins.$inferSelect;
+export type ChargeSession = typeof chargeSessions.$inferSelect;
+export type Settings = typeof settings.$inferSelect;

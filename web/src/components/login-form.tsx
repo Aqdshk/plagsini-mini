@@ -9,8 +9,7 @@ import { loginAction, type FormState } from "@/app/actions/auth";
  *
  * The rest of the app is deliberately quiet: hairlines, small type, no colour
  * unless it means something. This one screen is the exception, because it is
- * what a member of staff sees before they have any reason to care, and what
- * gets screenshotted into a slide when this is shown to HICOM.
+ * what the owner sees first.
  */
 
 function Icon({ d }: { d: string }) {
@@ -59,7 +58,7 @@ function Submit() {
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm() {
   const [state, action] = useActionState<FormState, FormData>(loginAction, null);
   const [show, setShow] = useState(false);
   const [askedForHelp, setAskedForHelp] = useState(false);
@@ -73,7 +72,6 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <form action={action} className="mt-4 sm:mt-8">
-      {next ? <input type="hidden" name="next" value={next} /> : null}
 
       <label className="block">
         <span className={label}>
@@ -88,7 +86,7 @@ export function LoginForm({ next }: { next?: string }) {
             name="email"
             inputMode="email"
             autoComplete="email"
-            placeholder="name@hicom.com.my"
+            placeholder="you@example.com"
             required
           />
         </span>
@@ -137,8 +135,8 @@ export function LoginForm({ next }: { next?: string }) {
       */}
       {askedForHelp ? (
         <p className="mt-3 rounded-[10px] bg-[var(--color-idle)] px-4 py-3 text-[0.8125rem] leading-[1.5] text-[var(--color-idle-ink)]">
-          Passwords are reset by your HICOM Charge administrator. Ask them to set
-          a new one for you, then sign in with it and change it if you wish.
+          Passwords are reset on the server with scripts/set-password.mjs. Ask
+          whoever set up this app to run it for you.
         </p>
       ) : null}
 

@@ -5,6 +5,6 @@ export default {
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://hicom:hicom@localhost:5432/hicom_charge",
+    url: process.env.DATABASE_URL ?? "postgresql://mini:mini@localhost:5433/plagsini_mini",
   },
 } satisfies Config;

@@ -1,14 +1,14 @@
-# HICOM Charge production deploy.
+# Plagsini Mini production deploy.
 #
 # Trigger: MANUAL only. Actions tab -> Deploy -> Run workflow, or
 #   gh workflow run deploy.yml -f ref=master
 #
 # Replaces the old git archive + scp + tar deploy. tar only adds and
 # overwrites, so a file deleted from the repo stayed on the server; a stale
-# public/sw.js shadowed the service worker route that way. The server is now a
+# public/sw.js shadowed the service worker route that way (HICOM, 2026-09-24). The server is now a
 # git checkout, moved to the exact commit and cleaned of untracked files.
 #
-# What it touches: the checkout in ~/hicom, the migrate job and the web
+# What it touches: the checkout in ~/mini, the migrate job and the web
 # container. It never touches .env (ignored, so git clean leaves it), the
 # database container or its volumes.
 
@@ -93,13 +93,13 @@ jobs:
           # at the truncated end, so a deploy that changed nothing went green.
           {
             set -euo pipefail
-            # -p hicom on every call: without it compose acts on whatever
+            # -p mini on every call: without it compose acts on whatever
             # project the directory name implies, and the CSMS lives on the
             # same box.
-            COMPOSE="sudo docker compose -p hicom"
-            cd ~/hicom
+            COMPOSE="sudo docker compose -p mini"
+            cd ~/mini
 
-            test -f .env || { echo "::error::~/hicom/.env is missing, refusing to deploy"; exit 1; }
+            test -f .env || { echo "::error::~/mini/.env is missing, refusing to deploy"; exit 1; }
 
             echo "=== Checkout ${SHA} ==="
             git fetch -q origin
@@ -122,10 +122,10 @@ jobs:
             # old image before (CSMS, 2026-09-07).
             ${COMPOSE} up -d --no-deps --force-recreate web
 
-            BUILT=$(sudo docker image inspect hicom-web --format '{{.Id}}')
-            RUNNING=$(sudo docker inspect hicom-web --format '{{.Image}}')
+            BUILT=$(sudo docker image inspect mini-web --format '{{.Id}}')
+            RUNNING=$(sudo docker inspect mini-web --format '{{.Image}}')
             if [ "${BUILT}" != "${RUNNING}" ]; then
-              echo "::error::hicom-web is running ${RUNNING}, not the image just built (${BUILT})"
+              echo "::error::mini-web is running ${RUNNING}, not the image just built (${BUILT})"
               exit 1
             fi
             echo "Container is on the freshly built image."
@@ -133,15 +133,15 @@ jobs:
             echo "=== Health ==="
             for i in $(seq 1 15); do
               sleep 2
-              CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3200/api/version || echo 000)
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3300/api/version || echo 000)
               echo "check ${i}: HTTP ${CODE}"
               if [ "${CODE}" = "200" ]; then
-                curl -s http://127.0.0.1:3200/api/version; echo
+                curl -s http://127.0.0.1:3300/api/version; echo
                 exit 0
               fi
             done
             echo "::error::health check failed"
-            sudo docker logs --tail 40 hicom-web 2>&1
+            sudo docker logs --tail 40 mini-web 2>&1
             exit 1
           }
           REMOTE
@@ -156,7 +156,7 @@ jobs:
           MSG: ${{ steps.sha.outputs.msg }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ "${STATUS}" = "success" ]; then ICON="✅ HICOM deploy SUCCESS"; else ICON="❌ HICOM deploy FAILED"; fi
+          if [ "${STATUS}" = "success" ]; then ICON="✅ Mini deploy SUCCESS"; else ICON="❌ Mini deploy FAILED"; fi
           TEXT=$(printf '<b>%s</b>\n<code>%s</code> %s\n<a href="%s">Run</a>' "$ICON" "$SHA" "$MSG" "$RUN")
           curl -sS --max-time 10 -X POST "https://api.telegram.org/bot${BOT}/sendMessage" \
             -d chat_id="${CHAT}" -d parse_mode=HTML --data-urlencode "text=${TEXT}" > /dev/null || true

@@ -1,79 +1,57 @@
-import { NextResponse } from "next/server";
-import { and, eq, gte, ne } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { db } from "@/db";
-import { chargeSessions, chargers, staff } from "@/db/schema";
-import { getCurrentStaff } from "@/lib/auth";
-import type { UsagePeriod } from "@/lib/analytics";
-import { buildReport } from "@/lib/report-xlsx";
+import { chargeSessions } from "@/db/schema";
+import { getCurrentAdmin } from "@/lib/auth";
+import { billRef } from "@/lib/money";
 
 /**
- * The admin report as an .xlsx download.
- *
- * Takes the tab the admin is looking at (day, week or month) so the file
- * covers the same range as the screen. Answers 404 rather than 403 to anyone
- * who is not an admin, for the same reason the admin pages redirect: the
- * response should not confirm the export exists.
+ * Every session as CSV, for the owner's own records or accountant.
+ * CSV rather than XLSX: it opens in Excel and Google Sheets alike and needs
+ * no library.
  */
+export async function GET() {
+  if (!(await getCurrentAdmin())) return new Response("Not signed in", { status: 401 });
 
-const PERIODS: UsagePeriod[] = ["day", "week", "month"];
+  const rows = await db.select().from(chargeSessions).orderBy(desc(chargeSessions.startedAt));
 
-export async function GET(req: Request) {
-  const me = await getCurrentStaff();
-  if (!me || me.role !== "admin") {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+  // Quote everything and double inner quotes. A leading = + - @ is prefixed
+  // with ' so a guest name cannot become a spreadsheet formula.
+  const cell = (v: unknown) => {
+    let s = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
 
-  const asked = new URL(req.url).searchParams.get("period");
-  const period: UsagePeriod = PERIODS.includes(asked as UsagePeriod) ? (asked as UsagePeriod) : "week";
+  const header = [
+    "reference", "started_at", "ended_at", "charger", "name", "phone", "plate",
+    "status", "energy_kwh", "rate_per_kwh", "amount_rm", "payment_status", "paid_at", "duration_min",
+  ];
+  const lines = rows.map((r) =>
+    [
+      billRef(r.id),
+      r.startedAt.toISOString(),
+      r.endedAt?.toISOString(),
+      r.chargerName ?? r.chargerId,
+      r.customerName,
+      r.customerPhone,
+      r.plate,
+      r.status,
+      r.energyKwh?.toFixed(3),
+      r.ratePerKwh.toFixed(2),
+      r.amount?.toFixed(2),
+      r.paymentStatus,
+      r.paidAt?.toISOString(),
+      r.durationSec === null ? null : Math.round(r.durationSec / 60),
+    ]
+      .map(cell)
+      .join(","),
+  );
 
-  const now = new Date();
-  const since = new Date(now.getTime() - 400 * 86_400_000);
-
-  const [rows, bays] = await Promise.all([
-    db
-      .select({
-        transactionRef: chargeSessions.transactionRef,
-        staffId: staff.id,
-        staffName: staff.name,
-        plate: staff.plate,
-        chargerId: chargeSessions.chargerId,
-        chargerName: chargeSessions.chargerName,
-        startedAt: chargeSessions.startedAt,
-        endedAt: chargeSessions.endedAt,
-        status: chargeSessions.status,
-        durationSec: chargeSessions.durationSec,
-        energyKwh: chargeSessions.energyKwh,
-        peakKw: chargeSessions.peakKw,
-      })
-      .from(chargeSessions)
-      .innerJoin(staff, eq(chargeSessions.staffId, staff.id))
-      .where(and(ne(chargeSessions.status, "active"), gte(chargeSessions.startedAt, since))),
-    db
-      .select({ chargePointId: chargers.chargePointId, name: chargers.name })
-      .from(chargers)
-      .where(eq(chargers.active, true)),
-  ]);
-
-  const file = await buildReport({
-    period,
-    now,
-    bays,
-    sessions: rows.map((r) => ({
-      ...r,
-      chargerName: r.chargerName ?? r.chargerId,
-      durationMin: (r.durationSec ?? 0) / 60,
-      energyKwh: r.energyKwh ?? 0,
-      peakKw: r.peakKw ?? 0,
-    })),
-  });
-
-  const day = new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
-  const name = `HICOM-Charge-Report-${period}-${day}.xlsx`;
-
-  return new NextResponse(new Uint8Array(file), {
+  const date = new Date().toISOString().slice(0, 10);
+  return new Response([header.join(","), ...lines].join("\r\n"), {
     headers: {
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${name}"`,
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="plagsini-mini-sessions-${date}.csv"`,
       "Cache-Control": "no-store",
     },
   });

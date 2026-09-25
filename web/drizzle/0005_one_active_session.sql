@@ -1,1 +1,0 @@
-CREATE UNIQUE INDEX "charge_sessions_one_active_per_staff" ON "charge_sessions" USING btree ("staff_id") WHERE "charge_sessions"."status" = 'active';

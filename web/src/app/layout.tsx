@@ -15,12 +15,12 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "HICOM Charge",
-  description: "Internal EV charging for HICOM staff.",
+  title: "Plagsini Mini",
+  description: "Scan, charge, pay after. EV charging at private properties.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "HICOM Charge",
+    title: "Plagsini Mini",
     statusBarStyle: "default",
   },
   // iOS ignores the manifest's icons array and reads this instead.

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq, and, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { authSessions, staff, type Staff } from "@/db/schema";
+import { admins, authSessions, type Admin } from "@/db/schema";
 
 const scrypt = promisify(_scrypt) as (
   password: string,
@@ -13,18 +13,10 @@ const scrypt = promisify(_scrypt) as (
   keylen: number,
 ) => Promise<Buffer>;
 
-const COOKIE = "hicom_session";
+const COOKIE = "mini_admin";
 
-/**
- * How long a sign-in lasts, with and without "remember me".
- *
- * Thirty days is right for a personal phone at a workplace bay: nobody wants
- * to type a password while holding a cable. One day is for the other case,
- * which is real here, a borrowed or shared device, where a month-long session
- * hands the next person every colleague's charging history.
- */
+/** How long an owner stays signed in. */
 const SESSION_DAYS = 30;
-const SESSION_DAYS_SHORT = 1;
 
 /* ── Passwords ─────────────────────────────────────────────────────────────
    scrypt from node:crypto rather than bcrypt or argon2. Both of those are
@@ -57,13 +49,12 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export async function createSession(staffId: number, remember = true): Promise<void> {
+export async function createSession(adminId: number): Promise<void> {
   const token = randomBytes(32).toString("hex");
-  const days = remember ? SESSION_DAYS : SESSION_DAYS_SHORT;
-  const expiresAt = new Date(Date.now() + days * 86_400_000);
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
 
   await db.insert(authSessions).values({
-    staffId,
+    adminId,
     tokenHash: hashToken(token),
     expiresAt,
   });
@@ -79,25 +70,25 @@ export async function createSession(staffId: number, remember = true): Promise<v
   });
 }
 
-export async function getCurrentStaff(): Promise<Staff | null> {
+export async function getCurrentAdmin(): Promise<Admin | null> {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
 
   const rows = await db
-    .select({ staff })
+    .select({ admin: admins })
     .from(authSessions)
-    .innerJoin(staff, eq(authSessions.staffId, staff.id))
+    .innerJoin(admins, eq(authSessions.adminId, admins.id))
     .where(
       and(
         eq(authSessions.tokenHash, hashToken(token)),
         gt(authSessions.expiresAt, new Date()),
-        eq(staff.active, true),
+        eq(admins.active, true),
       ),
     )
     .limit(1);
 
-  return rows[0]?.staff ?? null;
+  return rows[0]?.admin ?? null;
 }
 
 export async function destroySession(): Promise<void> {
@@ -109,30 +100,15 @@ export async function destroySession(): Promise<void> {
   jar.delete(COOKIE);
 }
 
-/* ── Guards ───────────────────────────────────────────────────────────────
-   Called at the top of every protected page. Next.js `redirect` throws, so
-   these never return null and callers can use the result directly.
+/* ── Guard ────────────────────────────────────────────────────────────────
+   Called at the top of every admin page. Next.js `redirect` throws, so this
+   never returns null and callers can use the result directly.
    ────────────────────────────────────────────────────────────────────────── */
 
-export async function requireStaff(): Promise<Staff> {
-  const current = await getCurrentStaff();
-  if (!current) redirect("/");
+export async function requireAdmin(): Promise<Admin> {
+  const current = await getCurrentAdmin();
+  if (!current) redirect("/login");
   return current;
 }
-
-export async function requireAdmin(): Promise<Staff> {
-  const current = await getCurrentStaff();
-  if (!current) redirect("/");
-  // A signed-in non-admin is sent to their own screens rather than shown a
-  // "forbidden" page that confirms the admin area exists at this address.
-  if (current.role !== "admin") redirect("/chargers");
-  return current;
-}
-
-/* ── Normalisation ────────────────────────────────────────────────────────── */
-
-/** "wxy 1234", "WXY-1234" and "wxy1234" are one vehicle, so store one form. */
-export const normalisePlate = (raw: string) =>
-  raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 export const normaliseEmail = (raw: string) => raw.trim().toLowerCase();

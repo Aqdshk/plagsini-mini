@@ -87,7 +87,7 @@ export function InstallPrompt() {
             Skip the QR code next time
           </p>
           <p className="mt-1 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-muted)]">
-            Add HICOM Charge to your home screen and it opens like any other app.
+            Add Plagsini Mini to your home screen and it opens like any other app.
           </p>
         </div>
       </div>
