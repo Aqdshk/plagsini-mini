@@ -1,0 +1,342 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------------
+   HICOM Charge design tokens.
+   Warm monochrome canvas, colour used only to carry meaning. Live telemetry is
+   set in mono so digits hold their column and don't jitter as values tick.
+   ------------------------------------------------------------------------ */
+@theme {
+  /* Canvas and surfaces */
+  /* The page ground, carried over from the sign-in screen so the whole app
+     reads as one product rather than a splash page bolted to a utility. */
+  --color-canvas: #061b2a;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f1f6ff;
+
+  /* -- Ink is contextual ------------------------------------------------
+     The same tokens name "text on the page" and "text inside a card", and
+     those grounds are now opposite colours. So the defaults here are the
+     light values for the dark page, and `.surface` below flips them back to
+     dark for anything sitting on white.
+
+     Doing it this way rather than editing forty call sites means a card that
+     is added later is correct without anyone remembering this decision. */
+  --color-line: rgba(255, 255, 255, 0.14);
+
+  /* Ink */
+  --color-ink: #ffffff;
+  --color-ink-soft: rgba(255, 255, 255, 0.82);
+  --color-ink-muted: rgba(255, 255, 255, 0.6);
+
+  /* Semantic pastels: status only, never decoration */
+  --color-charging: #edf3ec;
+  --color-charging-ink: #346538;
+  --color-idle: #e1f3fe;
+  --color-idle-ink: #1f6c9f;
+  --color-fault: #fdebec;
+  --color-fault-ink: #9f2f2d;
+  --color-pending: #fbf3db;
+  --color-pending-ink: #956400;
+
+  /* EV accent. Charging apps lean on a single vivid green because it reads as
+     "energy flowing" at a glance from arm's length at a bay. Used only for the
+     active state and the SOC arc, never as decoration. */
+  /* The accent, in two weights: the bright one belongs on the dark ground,
+     the deep one is the only version with enough contrast to be read as text
+     on white. Using the bright one on a card is the mistake this pair exists
+     to prevent. */
+  --color-volt: #2cff9b;
+  --color-volt-deep: #08a978;
+  --color-night: #14161a;
+  --color-night-soft: #1e2127;
+
+  --font-sans: var(--font-geist-sans), "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-serif: var(--font-instrument-serif), "Lyon Text", Georgia, serif;
+  --font-mono: var(--font-geist-mono), "SF Mono", "JetBrains Mono", monospace;
+
+  --radius-card: 20px;
+  --radius-control: 6px;
+}
+
+/* -- Cards ------------------------------------------------------------------
+   Anything sitting on white puts the ink back to dark. Applied by the Card
+   component and by the handful of places that build their own white panel, so
+   a card's contents need no per-element colour at all.
+
+   `.surface` is the switch. Forget it on a new white panel and the text comes
+   out white on white, which is loud enough to catch immediately. */
+.surface {
+  --color-ink: #111111;
+  --color-ink-soft: #2f3437;
+  --color-ink-muted: #787774;
+  --color-line: #e5e9ed;
+}
+
+html {
+  /* One knob for the whole app.
+     Every size in the interface is expressed in rem, so this single clamp
+     rescales all of it with the width of the phone: tighter on a 320px handset,
+     roomier on a 430px one, and it stops growing on a tablet where a 20px body
+     would just look clumsy.
+     4.15vw puts a 390px iPhone at almost exactly the 16px browser default, so
+     the common case is unchanged and only the extremes move. */
+  font-size: clamp(14px, 4.15vw, 17px);
+  -webkit-text-size-adjust: 100%;
+  /* PWA: kill the tap highlight and overscroll bounce so it reads as an app. */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  /* The same navy and green wash as the sign-in screen, so the whole app
+     reads as one product. Fixed, so it does not slide away under a long
+     history list. Longhand on purpose: `background` would reset the image. */
+  background-color: var(--color-canvas);
+  color: var(--color-ink-soft);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  /* No safe-area padding here. The bottom bar pads itself; padding the body
+     as well made every page 34px taller than an iPhone screen, so even a
+     screen with two cards on it scrolled. */
+}
+
+/* -- App background ---------------------------------------------------------
+   The forecourt photograph behind every screen, under a navy tint so white
+   type stays readable on it.
+
+   A fixed pseudo-element rather than background-attachment: fixed, which iOS
+   Safari ignores and scrolls anyway. The image is blurred in the file itself
+   rather than with a filter here: a live blur across the whole screen costs a
+   cheap phone every frame, and a pre-blurred JPEG is a third of the size.
+
+   The sign-in screen paints its own full-height scene over this. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 80% at 85% 0%, rgba(44, 255, 155, 0.12), transparent 60%),
+    linear-gradient(180deg, rgba(4, 22, 36, 0.38) 0%, rgba(4, 22, 36, 0.62) 100%),
+    url("/app-bg.jpg") 88% center / cover no-repeat;
+}
+
+/* -- Glass panel ------------------------------------------------------------
+   The frosted frame each screen sits in. Width is set explicitly because a
+   block with auto margins and no width fills its container, which resolves the
+   margins to zero and puts the panel edge-to-edge on a phone.
+
+   No backdrop-filter: the image underneath is already blurred, so a tint does
+   the same job for free. */
+.app-panel {
+  width: calc(100% - 1.5rem);
+  margin: 0.75rem auto;
+  /* The panel is exactly the screen and never moves; anything longer scrolls
+     inside it. Letting the page scroll instead slid the glass up under the
+     status bar, and a page that is taller than the screen by a few pixels
+     scrolls by a few pixels, which reads as broken. */
+  height: calc(100dvh - 1.5rem);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(12, 44, 64, 0.3), rgba(4, 20, 32, 0.46));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Tabular figures everywhere a number changes in place, so 9 -> 10 doesn't
+   shove the layout sideways. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Scroll-entry. Opacity and transform only, no layout properties. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--index, 0) * 80ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Narrow handsets: claw back some of the horizontal gutter. Tailwind's px-6 is
+   24px a side, which is a tenth of the screen gone on a 320px phone. */
+@media (max-width: 359px) {
+  .px-6 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* ------------------------------------------------------------------------
+   Live charging screen.
+   The point of these is honesty, not decoration: the numbers change slowly and
+   only every few seconds, so without motion the screen looks frozen and people
+   assume the charge has stopped. All of it is transform and opacity only.
+   ------------------------------------------------------------------------ */
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.82); }
+}
+
+.live-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Light travelling up the arc.
+   A charging cable carries current you cannot see, so a bright segment sweeps
+   from the base of the arc to its leading edge and repeats. One segment, not a
+   row of them: repeating ticks read as a countdown timer rather than flow.
+   The distance is the arc's own length, handed in per render as --sweep. */
+@keyframes arc-sweep {
+  from { stroke-dashoffset: 0px; }
+  to   { stroke-dashoffset: var(--sweep, -100px); }
+}
+
+.arc-sweep {
+  animation: arc-sweep 2.8s linear infinite;
+}
+
+/* The halo underneath breathes gently so the whole arc feels lit, not just the
+   point the sweep happens to be passing. */
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 0.55; }
+}
+
+.arc-glow {
+  animation: glow-breathe 2.6s ease-in-out infinite;
+}
+
+/* Flow ring: a segment travelling the full circle when the charger reports
+   power but no state of charge. Distance is the circle's own circumference,
+   handed in per render as --flow, the same arrangement as --sweep above. */
+@keyframes flow-spin {
+  from { stroke-dashoffset: 0px; }
+  to   { stroke-dashoffset: var(--flow, -100px); }
+}
+
+.flow-spin {
+  animation: flow-spin 3.2s linear infinite;
+}
+
+/* Same segment, slower and dimmer: a live session with no power reading yet,
+   or none at all. It says "still here", not "charging". */
+.flow-spin-idle {
+  animation: flow-spin 7s linear infinite;
+}
+
+/* Both animations at once. Listing them in one declaration is required: a
+   second class carrying its own `animation` would replace this, not add to it. */
+.flow-halo {
+  animation:
+    flow-spin 3.2s linear infinite,
+    glow-breathe 2.6s ease-in-out infinite;
+}
+
+/* Forecourt glow: the charger in the background photo, lit up.
+   See forecourt-glow.tsx for why the frame is sized this way: it reproduces
+   `background-size: cover` at `88% center` for a 1536 x 1024 image, so the
+   shapes land on the charger and cable at any screen shape. */
+.forecourt-glow {
+  container-type: size;
+}
+.forecourt-glow__frame {
+  position: absolute;
+  width: max(100cqw, 150cqh);
+  height: calc(max(100cqw, 150cqh) / 1.5);
+  left: calc((100cqw - max(100cqw, 150cqh)) * 0.88);
+  top: calc((100cqh - max(100cqw, 150cqh) / 1.5) * 0.5);
+}
+
+@keyframes fg-ambient {
+  0%, 100% { opacity: 0.7; }
+  50%      { opacity: 1; }
+}
+@keyframes fg-screen {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 1; }
+}
+/* A travelling pulse, then a rest before the next. The offsets come from each
+   layer (--from, --to) so the layers of one pulse stay head to head. */
+@keyframes fg-travel {
+  0%        { stroke-dashoffset: var(--from); }
+  70%, 100% { stroke-dashoffset: var(--to); }
+}
+
+.fg-ambient { animation: fg-ambient 4.5s ease-in-out infinite; }
+.fg-screen  { animation: fg-screen 3.6s ease-in-out infinite; }
+.fg-sweep   { animation: fg-travel 6s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.fg-flow    { animation: fg-travel 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.fg-port    { animation: fg-screen 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-ambient,
+  .fg-screen,
+  .fg-sweep,
+  .fg-flow,
+  .fg-port,
+  .live-dot,
+  .arc-glow,
+  .arc-sweep,
+  .flow-spin,
+  .flow-spin-idle,
+  .flow-halo {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* -- Print ------------------------------------------------------------------
+   The QR sheet is the one thing here that ends up on paper. Browsers drop
+   backgrounds by default, which happens to be right, but "print background
+   graphics" is a checkbox a user can tick and the page ground is now navy.
+   Forcing it white means the sheet prints the same either way, and the ink
+   goes dark with it so nothing comes out white on white. */
+@media print {
+  body {
+    background: #ffffff;
+    color: #111111;
+  }
+  body::before {
+    display: none;
+  }
+  .app-panel {
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  :root {
+    --color-ink: #111111;
+    --color-ink-soft: #2f3437;
+    --color-ink-muted: #555555;
+    --color-line: #cccccc;
+  }
+}

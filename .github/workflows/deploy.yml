@@ -1,0 +1,162 @@
+# HICOM Charge production deploy.
+#
+# Trigger: MANUAL only. Actions tab -> Deploy -> Run workflow, or
+#   gh workflow run deploy.yml -f ref=master
+#
+# Replaces the old git archive + scp + tar deploy. tar only adds and
+# overwrites, so a file deleted from the repo stayed on the server; a stale
+# public/sw.js shadowed the service worker route that way. The server is now a
+# git checkout, moved to the exact commit and cleaned of untracked files.
+#
+# What it touches: the checkout in ~/hicom, the migrate job and the web
+# container. It never touches .env (ignored, so git clean leaves it), the
+# database container or its volumes.
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit SHA to deploy
+        required: false
+        default: master
+      force_deploy:
+        description: Skip the CI gate (emergency only)
+        type: boolean
+        required: false
+        default: false
+
+# New repos give GITHUB_TOKEN no checks access, and the CI gate below needs it.
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_TELEGRAM: ${{ secrets.TELEGRAM_BOT_TOKEN != '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+
+      - name: Resolve commit
+        id: sha
+        run: |
+          echo "full=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "msg=$(git log -1 --pretty=%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Require green CI on this commit
+        if: ${{ !inputs.force_deploy }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ steps.sha.outputs.full }}
+        run: |
+          RESULT=$(gh api "repos/${{ github.repository }}/commits/${SHA}/check-runs" \
+            --jq '[.check_runs[] | select(.name == "Lint, typecheck, build") | .conclusion] | first // "missing"')
+          echo "CI on ${SHA}: ${RESULT}"
+          if [ "${RESULT}" != "success" ]; then
+            echo "::error::CI is '${RESULT}' on this commit. Wait for it to pass, or use force_deploy."
+            exit 1
+          fi
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "${{ secrets.VPS_PORT }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Deploy on VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          SHA: ${{ steps.sha.outputs.full }}
+        run: |
+          ssh -p "${VPS_PORT}" -i ~/.ssh/id_ed25519 -o BatchMode=yes \
+              "${VPS_USER}@${VPS_HOST}" "SHA='${SHA}' bash -s" <<'REMOTE'
+          # The script arrives on stdin. Braces make bash read all of it before
+          # running any of it: on 2026-09-25 `compose run` swallowed the rest of
+          # stdin, the recreate and health check never ran, and bash exited 0
+          # at the truncated end, so a deploy that changed nothing went green.
+          {
+            set -euo pipefail
+            # -p hicom on every call: without it compose acts on whatever
+            # project the directory name implies, and the CSMS lives on the
+            # same box.
+            COMPOSE="sudo docker compose -p hicom"
+            cd ~/hicom
+
+            test -f .env || { echo "::error::~/hicom/.env is missing, refusing to deploy"; exit 1; }
+
+            echo "=== Checkout ${SHA} ==="
+            git fetch -q origin
+            git reset -q --hard "${SHA}"
+            # Removes files deleted from the repo. Ignored files (.env) stay.
+            git clean -fdq
+            git log --oneline -1
+
+            echo "=== Build ==="
+            ${COMPOSE} build migrate web
+
+            echo "=== Migrate ==="
+            # Before the web container is swapped, so the app never starts
+            # against a schema it does not expect.
+            ${COMPOSE} run --rm --no-deps -T migrate < /dev/null
+
+            echo "=== Replace web ==="
+            # --no-deps so a deploy never restarts Postgres underneath the app.
+            # --force-recreate because plain up -d has left a container on the
+            # old image before (CSMS, 2026-09-07).
+            ${COMPOSE} up -d --no-deps --force-recreate web
+
+            BUILT=$(sudo docker image inspect hicom-web --format '{{.Id}}')
+            RUNNING=$(sudo docker inspect hicom-web --format '{{.Image}}')
+            if [ "${BUILT}" != "${RUNNING}" ]; then
+              echo "::error::hicom-web is running ${RUNNING}, not the image just built (${BUILT})"
+              exit 1
+            fi
+            echo "Container is on the freshly built image."
+
+            echo "=== Health ==="
+            for i in $(seq 1 15); do
+              sleep 2
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3200/api/version || echo 000)
+              echo "check ${i}: HTTP ${CODE}"
+              if [ "${CODE}" = "200" ]; then
+                curl -s http://127.0.0.1:3200/api/version; echo
+                exit 0
+              fi
+            done
+            echo "::error::health check failed"
+            sudo docker logs --tail 40 hicom-web 2>&1
+            exit 1
+          }
+          REMOTE
+
+      - name: Notify Telegram
+        if: always() && env.HAS_TELEGRAM == 'true'
+        env:
+          BOT: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STATUS: ${{ job.status }}
+          SHA: ${{ steps.sha.outputs.short }}
+          MSG: ${{ steps.sha.outputs.msg }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "${STATUS}" = "success" ]; then ICON="✅ HICOM deploy SUCCESS"; else ICON="❌ HICOM deploy FAILED"; fi
+          TEXT=$(printf '<b>%s</b>\n<code>%s</code> %s\n<a href="%s">Run</a>' "$ICON" "$SHA" "$MSG" "$RUN")
+          curl -sS --max-time 10 -X POST "https://api.telegram.org/bot${BOT}/sendMessage" \
+            -d chat_id="${CHAT}" -d parse_mode=HTML --data-urlencode "text=${TEXT}" > /dev/null || true

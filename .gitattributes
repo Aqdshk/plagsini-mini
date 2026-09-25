@@ -1,0 +1,33 @@
+# Shell scripts must keep LF endings whatever the checkout platform.
+#
+# These are written on Windows and run inside Linux containers. With CRLF, the
+# shebang and `set -eu` carry a trailing carriage return, and the container dies
+# with "set: illegal option -" on the first line, which reads as a syntax error
+# in a script that is plainly correct.
+*.sh text eol=lf
+
+# Same reasoning: these run under node inside containers, and a stray CR in a
+# shebang line breaks them the same way.
+*.mjs text eol=lf
+
+# Application source. Not because node minds, but because a CRLF file makes
+# every scripted edit against it fail to match, which has already cost time
+# twice in this repo.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+
+# Dockerfiles and compose files are read by Linux tooling.
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# nginx reads these on the server; a CR inside a directive is a parse error.
+*.conf text eol=lf
+
+# Generated commercial documents are binary; never touch their bytes.
+*.docx binary
+*.xlsx binary
+*.pdf binary
+*.png binary

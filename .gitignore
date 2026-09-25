@@ -1,0 +1,29 @@
+# Dependencies and build output live inside web/
+web/node_modules/
+web/.next/
+web/out/
+web/build/
+web/coverage/
+web/next-env.d.ts
+web/*.tsbuildinfo
+
+# Secrets. .env.example is committed; the real ones never are.
+.env
+.env.*
+!.env.example
+web/.env
+web/.env.*
+
+# Generated commercial documents are rebuilt from their scripts
+commercial/node_modules/
+commercial/*.pdf
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+*.pem
+npm-debug.log*
+
+# Python bytecode
+__pycache__/
+*.pyc

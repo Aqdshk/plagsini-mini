@@ -1,0 +1,169 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { addBayAction, toggleBayAction, type BayState } from "@/app/actions/bays";
+import { Field } from "@/components/ui";
+
+function Submit({ idle, busy }: { idle: string; busy: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="inline-flex w-full items-center justify-center rounded-[14px] bg-[linear-gradient(135deg,#08b981,#18cfa0)] px-5 py-3 text-[0.875rem] font-bold text-white transition active:scale-[0.98] disabled:opacity-40"
+    >
+      {pending ? busy : idle}
+    </button>
+  );
+}
+
+function Notice({ state }: { state: BayState }) {
+  if (!state?.error && !state?.ok) return null;
+  const bad = Boolean(state.error);
+  return (
+    <p
+      role="alert"
+      className={`mt-3 rounded-[6px] px-4 py-2.5 text-[0.8125rem] ${
+        bad
+          ? "bg-[var(--color-fault)] text-[var(--color-fault-ink)]"
+          : "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
+      }`}
+    >
+      {state.error ?? state.ok}
+    </p>
+  );
+}
+
+export type AddableCharger = {
+  chargePointId: string;
+  name: string | null;
+  location: string | null;
+  connectorType: string | null;
+  maxPowerKw: number | null;
+};
+
+/**
+ * Adding a bay.
+ *
+ * The charge point id is chosen from the platform's own list wherever that list
+ * can be fetched, because it is an identifier that exists inside PlagSini and
+ * nowhere a HICOM administrator can see it. Typing it from memory is how a bay
+ * ends up looking correct, printing a QR code that scans, and failing only when
+ * somebody is standing at the charger holding a cable.
+ *
+ * `available` is null when there is no partner key yet or the platform did not
+ * answer, which is not the same as an empty list. Empty means every charger is
+ * already registered; null falls back to typing the id by hand.
+ */
+export function AddBayForm({ available }: { available: AddableCharger[] | null }) {
+  const [state, action] = useActionState<BayState, FormData>(addBayAction, null);
+  const [picked, setPicked] = useState("");
+
+  const chosen = available?.find((c) => c.chargePointId === picked) ?? null;
+
+  if (available !== null && available.length === 0) {
+    return (
+      <p className="text-[0.875rem] text-[var(--color-ink-muted)]">
+        Every charger on this account is already registered as a bay. New ones
+        appear here once C Zero adds them to the HICOM fleet.
+      </p>
+    );
+  }
+
+  return (
+    <form action={action} className="space-y-4">
+      {available ? (
+        <label className="block">
+          <span className="mb-1.5 block text-[0.8125rem] font-medium text-[var(--color-ink)]">
+            Charger
+          </span>
+          <select
+            name="chargePointId"
+            required
+            value={picked}
+            onChange={(e) => setPicked(e.target.value)}
+            className="w-full rounded-[14px] border border-transparent bg-[var(--color-surface-sunken)] px-4 py-3.5 text-[0.9375rem] text-[var(--color-ink)] outline-none transition focus:border-[#20c997] focus:bg-[var(--color-surface)] focus:shadow-[0_0_0_4px_rgba(32,201,151,0.1)]"
+          >
+            <option value="">Choose a charger…</option>
+            {available.map((c) => (
+              <option key={c.chargePointId} value={c.chargePointId}>
+                {c.name ? `${c.name} — ${c.chargePointId}` : c.chargePointId}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1.5 block text-[0.75rem] text-[var(--color-ink-muted)]">
+            Only chargers on the HICOM fleet are listed.
+          </span>
+        </label>
+      ) : (
+        <Field
+          label="Charge point ID"
+          name="chargePointId"
+          placeholder="HCM-A01"
+          autoCapitalize="characters"
+          hint="Must match exactly what the charger reports to the platform. Ask C Zero if you are not sure: a wrong ID fails only at the charger."
+        />
+      )}
+      {/* Keyed on the pick so choosing a charger refills these rather than
+          leaving whatever was typed against the previous one. */}
+      <Field
+        label="Bay name"
+        name="name"
+        placeholder="Bay A1"
+        defaultValue={chosen?.name ?? undefined}
+        key={`name-${picked}`}
+      />
+      <Field
+        label="Location"
+        name="location"
+        placeholder="Blok A parking"
+        defaultValue={chosen?.location ?? undefined}
+        key={`loc-${picked}`}
+      />
+      <div className="grid grid-cols-2 gap-4">
+        <Field
+          label="Connector"
+          name="connectorType"
+          placeholder="CCS2"
+          defaultValue={chosen?.connectorType ?? undefined}
+          key={`conn-${picked}`}
+        />
+        <Field
+          label="Max power (kW)"
+          name="maxPowerKw"
+          inputMode="decimal"
+          placeholder="60"
+          defaultValue={chosen?.maxPowerKw != null ? String(chosen.maxPowerKw) : undefined}
+          key={`kw-${picked}`}
+        />
+      </div>
+      <Submit idle="Add bay" busy="Adding…" />
+      <Notice state={state} />
+    </form>
+  );
+}
+
+export function ToggleBayButton({
+  id,
+  active,
+}: {
+  id: number;
+  active: boolean;
+}) {
+  const [state, action] = useActionState<BayState, FormData>(toggleBayAction, null);
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <button
+        type="submit"
+        className="text-[0.75rem] font-medium text-[var(--color-ink-muted)] underline underline-offset-4 hover:text-[var(--color-ink)]"
+      >
+        {active ? "Retire" : "Restore"}
+      </button>
+      {state?.error ? (
+        <span className="ml-2 text-[0.6875rem] text-[var(--color-fault-ink)]">{state.error}</span>
+      ) : null}
+    </form>
+  );
+}
