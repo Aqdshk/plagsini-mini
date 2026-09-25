@@ -71,3 +71,14 @@ compose project `mini`, containers `mini-web` (127.0.0.1:3300), `mini-db`
 (127.0.0.1:5433), `mini-backup`, checkout at `~/mini`, nginx vhost
 `ops/nginx/mini.conf`. Every compose command on the server needs `-p mini`,
 because the CSMS and HICOM live on the same box.
+
+```bash
+gh workflow run deploy.yml -R Aqdshk/plagsini-mini -f ref=master
+```
+
+The first install on a server is by hand, once: clone, `.env`, and
+`sudo docker compose -p mini up -d db backup`, because the workflow never
+starts or restarts the database (`--no-deps`). After that every deploy goes
+through the workflow.
+
+Moving to another VPS: see [ops/MIGRATE.md](ops/MIGRATE.md).
