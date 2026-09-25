@@ -9,6 +9,14 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 const jbMono = JetBrains_Mono({ variable: "--font-jbmono", subsets: ["latin"] });
 
+/**
+ * Every screen reads the database (the owner's settings at the least), so
+ * none can be prerendered at build time. Without this, `next build` tries to
+ * render "/" statically, reaches for DATABASE_URL on a build machine that has
+ * none, and fails.
+ */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Plagsini Mini",
   description: "Scan, charge, pay after. EV charging at private properties.",
