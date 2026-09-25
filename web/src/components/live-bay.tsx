@@ -127,13 +127,16 @@ export function LiveStartForm({
   return (
     <div className="space-y-3">
       <p
-        className={`rounded-[12px] px-4 py-3 text-center text-[0.8125rem] leading-[1.5] ${
+        className={`flex items-center gap-2.5 rounded-[14px] px-4 py-3 text-[0.8125rem] leading-[1.45] ${
           startable
             ? "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
-            : "bg-[var(--color-idle)] text-[var(--color-idle-ink)]"
+            : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-soft)]"
         }`}
         aria-live="polite"
       >
+        <span
+          className={`h-2 w-2 shrink-0 rounded-full ${startable ? "live-dot bg-[#22c55e]" : "bg-[var(--color-volt)]"}`}
+        />
         {hint}
       </p>
       <StartChargeForm

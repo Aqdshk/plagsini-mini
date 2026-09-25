@@ -199,7 +199,7 @@ export function SocRing({
         </defs>
 
         {/* Track */}
-        <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={STROKE} />
+        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--color-surface-sunken)" strokeWidth={STROKE} />
 
         {/*
           Flow ring, for a charger that reports no state of charge.
@@ -257,7 +257,7 @@ export function SocRing({
                 cy={C}
                 r={R}
                 fill="none"
-                stroke="#c9ffe6"
+                stroke="#fff3d1"
                 strokeWidth={STROKE - 8}
                 strokeLinecap="round"
                 strokeDasharray={`${round(sweepLen)} ${CIRCUMFERENCE}`}
@@ -278,12 +278,12 @@ export function SocRing({
               x={C}
               y={C - 5}
               textAnchor="middle"
-              fill="#ffffff"
-              className="tnum font-[family-name:var(--font-geist-mono)]"
+              fill="var(--color-ink)"
+              className="tnum font-mono"
               style={{ fontSize: 62, letterSpacing: -2.4 }}
             >
               {Math.round(soc)}
-              <tspan fill="rgba(255,255,255,0.4)" style={{ fontSize: 23, letterSpacing: 0 }}>
+              <tspan fill="var(--color-ink-muted)" style={{ fontSize: 23, letterSpacing: 0 }}>
                 %
               </tspan>
             </text>
@@ -291,7 +291,7 @@ export function SocRing({
               x={C}
               y={C + 23}
               textAnchor="middle"
-              fill="rgba(255,255,255,0.35)"
+              fill="var(--color-ink-muted)"
               style={{ fontSize: 11, letterSpacing: 1.8 }}
             >
               STATE OF CHARGE
@@ -301,19 +301,19 @@ export function SocRing({
               y1={C + 37}
               x2={C + 30}
               y2={C + 37}
-              stroke="rgba(255,255,255,0.12)"
+              stroke="var(--color-line)"
               strokeWidth={1}
             />
             <text
               x={C}
               y={C + 58}
               textAnchor="middle"
-              fill={flowing ? "var(--color-volt)" : "rgba(255,255,255,0.4)"}
-              className="tnum font-[family-name:var(--font-geist-mono)]"
+              fill={flowing ? "var(--color-volt-deep)" : "var(--color-ink-muted)"}
+              className="tnum font-mono"
               style={{ fontSize: 19 }}
             >
               {powerKw < 1 ? Math.round(powerKw * 1000) : powerKw.toFixed(1)}
-              <tspan fill="rgba(255,255,255,0.35)" style={{ fontSize: 12 }}>
+              <tspan fill="var(--color-ink-muted)" style={{ fontSize: 12 }}>
                 {" "}
                 {powerKw < 1 ? "W" : "kW"}
               </tspan>
@@ -325,12 +325,12 @@ export function SocRing({
               x={C}
               y={C + 2}
               textAnchor="middle"
-              fill="#ffffff"
-              className="tnum font-[family-name:var(--font-geist-mono)]"
+              fill="var(--color-ink)"
+              className="tnum font-mono"
               style={{ fontSize: 52, letterSpacing: -1.8 }}
             >
               {energyKwh.toFixed(1)}
-              <tspan fill="rgba(255,255,255,0.4)" style={{ fontSize: 20, letterSpacing: 0 }}>
+              <tspan fill="var(--color-ink-muted)" style={{ fontSize: 20, letterSpacing: 0 }}>
                 {" "}
                 kWh
               </tspan>
@@ -339,7 +339,7 @@ export function SocRing({
               x={C}
               y={C + 34}
               textAnchor="middle"
-              fill="rgba(255,255,255,0.35)"
+              fill="var(--color-ink-muted)"
               style={{ fontSize: 11, letterSpacing: 1.8 }}
             >
               {waiting ? "WAITING FOR CHARGER" : "SOC NOT REPORTED"}

@@ -38,7 +38,7 @@ export default async function QrSheetPage() {
   return (
     <main className="app-panel mx-auto min-h-dvh max-w-4xl px-5 pb-20 pt-8">
       <div className="print:hidden">
-        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[var(--color-volt)]">
+        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[var(--color-volt-deep)]">
           Administration
         </p>
         <h1 className="mt-1.5 text-[2.125rem] font-bold leading-[1.1] tracking-[-0.035em] text-[var(--color-ink)]">
@@ -69,7 +69,7 @@ export default async function QrSheetPage() {
               <div className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
                 {site.siteName}
               </div>
-              <div className="mt-2 font-[family-name:var(--font-instrument-serif)] text-[1.875rem] leading-none tracking-[-0.02em] text-[var(--color-ink)]">
+              <div className="mt-2 font-sans font-bold text-[1.875rem] leading-none tracking-[-0.02em] text-[var(--color-ink)]">
                 {c.name}
               </div>
 
@@ -87,7 +87,7 @@ export default async function QrSheetPage() {
               <div className="mt-1 text-[0.6875rem] text-[var(--color-ink-muted)]">
                 Pay after charging by DuitNow QR
               </div>
-              <div className="mt-3 border-t border-[var(--color-line)] pt-3 font-[family-name:var(--font-geist-mono)] text-[0.625rem] text-[var(--color-ink-muted)]">
+              <div className="mt-3 border-t border-[var(--color-line)] pt-3 font-mono text-[0.625rem] text-[var(--color-ink-muted)]">
                 {c.chargePointId}
               </div>
             </div>

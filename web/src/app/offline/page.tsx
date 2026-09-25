@@ -1,4 +1,5 @@
 import { NoSignal } from "@/components/art";
+import { LogoMark } from "@/components/ui";
 
 /**
  * Shown when a navigation fails and the service worker has nothing fresher.
@@ -10,11 +11,7 @@ import { NoSignal } from "@/components/art";
 export default function OfflinePage() {
   return (
     <main className="app-panel mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-white/25 bg-black/40 backdrop-blur-sm">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
-          <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="#2cff9b" />
-        </svg>
-      </div>
+      <LogoMark size={44} />
 
       <NoSignal className="mt-6 w-full max-w-[220px]" />
 

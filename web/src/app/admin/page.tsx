@@ -87,12 +87,12 @@ export default async function AdminSessionsPage({
   ];
 
   return (
-    <main className="app-panel mx-auto min-h-dvh max-w-4xl px-5 pb-20 pt-8">
+    <main className="app-panel mx-auto max-w-4xl px-5 pb-20 pt-8">
       <PageTitle eyebrow={site.siteName} title="Charging sessions" />
       <AdminNav active="sessions" />
       {!isPlagsiniLive() ? <DemoBanner /> : null}
 
-      <div className="surface rise mt-6 grid grid-cols-3 divide-x divide-[var(--color-line)] overflow-hidden rounded-[20px] bg-white/[0.93] shadow-[0_14px_36px_rgba(0,0,0,0.22)]">
+      <div className="surface rise mt-6 grid grid-cols-3 divide-x divide-[var(--color-line)] overflow-hidden rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]">
         {stats.map((s) => (
           <div key={s.label} className="px-4 py-4">
             <div className="text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
@@ -113,8 +113,8 @@ export default async function AdminSessionsPage({
               href={`/admin?f=${x.key}`}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.75rem] font-medium ${
                 filter === x.key
-                  ? "bg-[var(--color-volt)] text-[#06281b]"
-                  : "bg-white/10 text-[var(--color-ink-soft)]"
+                  ? "bg-[var(--color-ink)] text-white"
+                  : "border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)]"
               }`}
             >
               {x.label}
@@ -132,7 +132,7 @@ export default async function AdminSessionsPage({
       {rows.length === 0 ? (
         <p className="rise mt-8 text-center text-[0.875rem] text-[var(--color-ink-muted)]">Nothing here.</p>
       ) : (
-        <div className="surface mt-4 overflow-hidden rounded-[20px] bg-white/[0.95] shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
+        <div className="surface mt-4 overflow-hidden rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]">
           {rows.map((r) => (
             <div
               key={r.id}
@@ -143,11 +143,11 @@ export default async function AdminSessionsPage({
                   <span className="text-[0.9375rem] font-semibold text-[var(--color-ink)]">
                     {r.customerName}
                   </span>
-                  <a href={`tel:${r.customerPhone}`} className="text-[0.8125rem] text-[#08a978]">
+                  <a href={`tel:${r.customerPhone}`} className="text-[0.8125rem] text-[var(--color-volt-deep)]">
                     {r.customerPhone}
                   </a>
                   {r.plate ? (
-                    <span className="font-[family-name:var(--font-geist-mono)] text-[0.6875rem] text-[var(--color-ink-muted)]">
+                    <span className="font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
                       {r.plate}
                     </span>
                   ) : null}

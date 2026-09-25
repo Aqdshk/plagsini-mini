@@ -11,7 +11,7 @@ function Submit({ idle, busy }: { idle: string; busy: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex w-full items-center justify-center rounded-[14px] bg-[linear-gradient(135deg,#08b981,#18cfa0)] px-5 py-3 text-[0.875rem] font-bold text-white transition active:scale-[0.98] disabled:opacity-40"
+      className="inline-flex w-full items-center justify-center rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-40"
     >
       {pending ? busy : idle}
     </button>
@@ -83,7 +83,7 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
             required
             value={picked}
             onChange={(e) => setPicked(e.target.value)}
-            className="w-full rounded-[14px] border border-transparent bg-[var(--color-surface-sunken)] px-4 py-3.5 text-[0.9375rem] text-[var(--color-ink)] outline-none transition focus:border-[#20c997] focus:bg-[var(--color-surface)] focus:shadow-[0_0_0_4px_rgba(32,201,151,0.1)]"
+            className="w-full rounded-[14px] border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 py-3.5 text-[0.9375rem] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-volt)] focus:bg-[var(--color-surface)] focus:shadow-[0_0_0_4px_rgba(245,158,11,0.15)]"
           >
             <option value="">Choose a charger…</option>
             {available.map((c) => (

@@ -175,9 +175,9 @@ export function UpdateWatcher({ buildId }: { buildId: string }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
       <div
         role="status"
-        className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-[16px] border border-white/15 bg-[#0a2233]/95 px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-[16px] border border-white/10 bg-[var(--color-ink)] px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#08b981,#18cfa0)]">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-volt)]">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 21v-12" />
             <path d="m7 14 5-5 5 5" />
@@ -192,7 +192,7 @@ export function UpdateWatcher({ buildId }: { buildId: string }) {
           type="button"
           onClick={update}
           disabled={busy}
-          className="shrink-0 rounded-[12px] bg-[linear-gradient(135deg,#08b981,#18cfa0)] px-4 py-2 text-[0.8125rem] font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
+          className="shrink-0 rounded-[12px] bg-[var(--color-volt)] px-4 py-2 text-[0.8125rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-60"
         >
           {busy ? "Updating…" : "Update"}
         </button>

@@ -100,7 +100,7 @@ export function InstallPrompt() {
             if (outcome === "accepted") setJustInstalled(true);
             setDeferred(null);
           }}
-          className="mt-4 w-full rounded-[14px] bg-[linear-gradient(135deg,#08b981,#18cfa0)] px-5 py-3 text-[0.875rem] font-bold text-white transition active:scale-[0.98]"
+          className="mt-4 w-full rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98]"
         >
           Add to home screen
         </button>
@@ -121,7 +121,7 @@ export function InstallPrompt() {
                 { step: "Tap Add. The icon appears with your other apps.", icon: "check" },
               ].map((s, i) => (
                 <li key={s.icon} className="flex gap-3">
-                  <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-sunken)] font-[family-name:var(--font-geist-mono)] text-[0.6875rem] text-[var(--color-ink-muted)]">
+                  <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-sunken)] font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
                     {i + 1}
                   </span>
                   <span className="text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">

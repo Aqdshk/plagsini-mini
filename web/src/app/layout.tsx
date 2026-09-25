@@ -1,18 +1,13 @@
-import { ForecourtGlow } from "@/components/forecourt-glow";
 import { UpdateWatcher } from "@/components/update-watcher";
 import { buildId } from "@/lib/build-id";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  subsets: ["latin"],
-  weight: "400",
-});
+// Rounder and friendlier than HICOM's Geist, which suits a home charger.
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
+const jbMono = JetBrains_Mono({ variable: "--font-jbmono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Plagsini Mini",
@@ -31,9 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f6f3",
-  // Charging screens are held one-handed at a charger bay; lock the zoom so a
-  // stray pinch doesn't strand someone on a half-scrolled page mid-session.
+  themeColor: "#faf7f2",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -44,10 +37,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased`}
-      >
-        <ForecourtGlow />
+      <body className={`${jakarta.variable} ${jbMono.variable} antialiased`}>
         {children}
         <ServiceWorkerRegister />
         <UpdateWatcher buildId={buildId()} />

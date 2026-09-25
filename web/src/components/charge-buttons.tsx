@@ -37,7 +37,7 @@ function FormError({ state }: { state: ChargeState }) {
   return (
     <p
       role="alert"
-      className="mt-3 rounded-[6px] bg-[var(--color-fault)] px-4 py-3 text-center text-[0.8125rem] text-[var(--color-fault-ink)]"
+      className="mt-3 rounded-[14px] bg-[var(--color-fault)] px-4 py-3 text-center text-[0.8125rem] text-[var(--color-fault-ink)]"
     >
       {state.error}
     </p>
@@ -97,10 +97,10 @@ export function StartChargeForm({
         defaultValue={defaults?.plate}
       />
 
-      <label className="flex items-start gap-3 rounded-[14px] bg-[var(--color-pending)] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-pending-ink)]">
-        <input type="checkbox" name="agree" required className="mt-0.5 h-4 w-4 shrink-0 accent-[#08a978]" />
+      <label className="flex cursor-pointer items-start gap-3 rounded-[16px] border border-[var(--color-volt)]/40 bg-[var(--color-volt-soft)] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
+        <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#f59e0b]" />
         <span>
-          I will pay <strong>{rm(ratePerKwh)} per kWh</strong> after charging, using the payment
+          I will pay <strong className="text-[var(--color-ink)]">{rm(ratePerKwh)} per kWh</strong> after charging, using the payment
           details shown when I finish.
         </span>
       </label>
@@ -109,9 +109,7 @@ export function StartChargeForm({
         idle={disabled ? (disabledLabel ?? "Unavailable") : "Start charging"}
         busy="Starting…"
         disabled={disabled}
-        // Sits on a white card, where the default disabled look (a faint white
-        // wash made for the dark page) would vanish entirely.
-        className="disabled:bg-[#e5e9ed]! disabled:text-[#787774]!"
+        className={disabled ? "" : "ready-ring"}
       />
       <FormError state={state} />
     </form>

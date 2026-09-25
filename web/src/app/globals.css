@@ -2,148 +2,83 @@
 
 /* ------------------------------------------------------------------------
    Plagsini Mini design tokens.
-   Warm monochrome canvas, colour used only to carry meaning. Live telemetry is
-   set in mono so digits hold their column and don't jitter as values tick.
+
+   Light and warm on purpose, and deliberately unlike HICOM Charge's navy
+   forecourt: this app lives on a porch or a shop front, is read in daylight,
+   and should feel like a neighbour's charger rather than a fleet depot.
+
+   Cream ground, white cards, stone ink, one amber accent. Amber carries
+   "energy" and "money" at once, which are the two things this app is about.
    ------------------------------------------------------------------------ */
 @theme {
-  /* Canvas and surfaces */
-  /* The page ground, carried over from the sign-in screen so the whole app
-     reads as one product rather than a splash page bolted to a utility. */
-  --color-canvas: #061b2a;
+  --color-canvas: #faf7f2;
   --color-surface: #ffffff;
-  --color-surface-sunken: #f1f6ff;
+  --color-surface-sunken: #f4efe6;
+  --color-line: #e9e2d6;
 
-  /* -- Ink is contextual ------------------------------------------------
-     The same tokens name "text on the page" and "text inside a card", and
-     those grounds are now opposite colours. So the defaults here are the
-     light values for the dark page, and `.surface` below flips them back to
-     dark for anything sitting on white.
+  --color-ink: #1c1917;
+  --color-ink-soft: #44403c;
+  --color-ink-muted: #78716c;
 
-     Doing it this way rather than editing forty call sites means a card that
-     is added later is correct without anyone remembering this decision. */
-  --color-line: rgba(255, 255, 255, 0.14);
+  /* Status pastels: meaning only, never decoration. */
+  --color-charging: #e8f7ee;
+  --color-charging-ink: #15803d;
+  --color-idle: #eef2f7;
+  --color-idle-ink: #334155;
+  --color-fault: #fdecec;
+  --color-fault-ink: #b91c1c;
+  --color-pending: #fef3c7;
+  --color-pending-ink: #92400e;
 
-  /* Ink */
-  --color-ink: #ffffff;
-  --color-ink-soft: rgba(255, 255, 255, 0.82);
-  --color-ink-muted: rgba(255, 255, 255, 0.6);
+  /* The accent in two weights. The bright one fills buttons, arcs and
+     chips; the deep one is the only amber dark enough to be text on white. */
+  --color-volt: #f59e0b;
+  --color-volt-deep: #b45309;
+  --color-volt-soft: #fff4dc;
 
-  /* Semantic pastels: status only, never decoration */
-  --color-charging: #edf3ec;
-  --color-charging-ink: #346538;
-  --color-idle: #e1f3fe;
-  --color-idle-ink: #1f6c9f;
-  --color-fault: #fdebec;
-  --color-fault-ink: #9f2f2d;
-  --color-pending: #fbf3db;
-  --color-pending-ink: #956400;
+  /* Kept for the few places that want a dark block (the QR sheet header). */
+  --color-night: #1c1917;
+  --color-night-soft: #292524;
 
-  /* EV accent. Charging apps lean on a single vivid green because it reads as
-     "energy flowing" at a glance from arm's length at a bay. Used only for the
-     active state and the SOC arc, never as decoration. */
-  /* The accent, in two weights: the bright one belongs on the dark ground,
-     the deep one is the only version with enough contrast to be read as text
-     on white. Using the bright one on a card is the mistake this pair exists
-     to prevent. */
-  --color-volt: #2cff9b;
-  --color-volt-deep: #08a978;
-  --color-night: #14161a;
-  --color-night-soft: #1e2127;
+  --font-sans: var(--font-jakarta), "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-jbmono), "SF Mono", Consolas, monospace;
 
-  --font-sans: var(--font-geist-sans), "SF Pro Display", "Helvetica Neue", sans-serif;
-  --font-serif: var(--font-instrument-serif), "Lyon Text", Georgia, serif;
-  --font-mono: var(--font-geist-mono), "SF Mono", "JetBrains Mono", monospace;
-
-  --radius-card: 20px;
-  --radius-control: 6px;
+  --radius-card: 24px;
+  --radius-control: 14px;
 }
 
-/* -- Cards ------------------------------------------------------------------
-   Anything sitting on white puts the ink back to dark. Applied by the Card
-   component and by the handful of places that build their own white panel, so
-   a card's contents need no per-element colour at all.
-
-   `.surface` is the switch. Forget it on a new white panel and the text comes
-   out white on white, which is loud enough to catch immediately. */
+/* A white panel. The tokens above are already right on white, so this is
+   now only a hook, kept because every card in the app carries it. */
 .surface {
-  --color-ink: #111111;
-  --color-ink-soft: #2f3437;
-  --color-ink-muted: #787774;
-  --color-line: #e5e9ed;
 }
 
 html {
-  /* One knob for the whole app.
-     Every size in the interface is expressed in rem, so this single clamp
-     rescales all of it with the width of the phone: tighter on a 320px handset,
-     roomier on a 430px one, and it stops growing on a tablet where a 20px body
-     would just look clumsy.
-     4.15vw puts a 390px iPhone at almost exactly the 16px browser default, so
-     the common case is unchanged and only the extremes move. */
+  /* Every size is in rem, so this one clamp scales the whole app with the
+     width of the phone. 4.15vw puts a 390px iPhone at the 16px default. */
   font-size: clamp(14px, 4.15vw, 17px);
   -webkit-text-size-adjust: 100%;
-  /* PWA: kill the tap highlight and overscroll bounce so it reads as an app. */
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
 
 body {
-  /* The same navy and green wash as the sign-in screen, so the whole app
-     reads as one product. Fixed, so it does not slide away under a long
-     history list. Longhand on purpose: `background` would reset the image. */
   background-color: var(--color-canvas);
+  /* A warm wash in the top corner, so the page is not a flat sheet. */
+  background-image:
+    radial-gradient(90% 45% at 100% 0%, rgba(245, 158, 11, 0.14), transparent 70%),
+    radial-gradient(70% 40% at 0% 100%, rgba(245, 158, 11, 0.07), transparent 70%);
+  background-attachment: fixed;
   color: var(--color-ink-soft);
   font-family: var(--font-sans);
   line-height: 1.6;
-  /* No safe-area padding here. The bottom bar pads itself; padding the body
-     as well made every page 34px taller than an iPhone screen, so even a
-     screen with two cards on it scrolled. */
+  min-height: 100dvh;
 }
 
-/* -- App background ---------------------------------------------------------
-   The forecourt photograph behind every screen, under a navy tint so white
-   type stays readable on it.
-
-   A fixed pseudo-element rather than background-attachment: fixed, which iOS
-   Safari ignores and scrolls anyway. The image is blurred in the file itself
-   rather than with a filter here: a live blur across the whole screen costs a
-   cheap phone every frame, and a pre-blurred JPEG is a third of the size.
-
-   The sign-in screen paints its own full-height scene over this. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(120% 80% at 85% 0%, rgba(44, 255, 155, 0.12), transparent 60%),
-    linear-gradient(180deg, rgba(4, 22, 36, 0.38) 0%, rgba(4, 22, 36, 0.62) 100%),
-    url("/app-bg.jpg") 88% center / cover no-repeat;
-}
-
-/* -- Glass panel ------------------------------------------------------------
-   The frosted frame each screen sits in. Width is set explicitly because a
-   block with auto margins and no width fills its container, which resolves the
-   margins to zero and puts the panel edge-to-edge on a phone.
-
-   No backdrop-filter: the image underneath is already blurred, so a tint does
-   the same job for free. */
+/* The column each screen sits in. No glass, no frame: the cards carry the
+   structure now. */
 .app-panel {
-  width: calc(100% - 1.5rem);
-  margin: 0.75rem auto;
-  /* The panel is exactly the screen and never moves; anything longer scrolls
-     inside it. Letting the page scroll instead slid the glass up under the
-     status bar, and a page that is taller than the screen by a few pixels
-     scrolls by a few pixels, which reads as broken. */
-  height: calc(100dvh - 1.5rem);
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  border-radius: 28px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(12, 44, 64, 0.3), rgba(4, 20, 32, 0.46));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  width: 100%;
+  min-height: 100dvh;
 }
 
 /* Tabular figures everywhere a number changes in place, so 9 -> 10 doesn't
@@ -171,6 +106,7 @@ body::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ready-ring,
   .rise {
     animation: none;
   }
@@ -233,6 +169,17 @@ body::before {
   animation: glow-breathe 2.6s ease-in-out infinite;
 }
 
+/* The start button breathes once the cable is in, so the one thing to do
+   next is the one thing moving. */
+@keyframes ready-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  70%  { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+.ready-ring {
+  animation: ready-ring 2s ease-out infinite;
+}
+
 /* Flow ring: a segment travelling the full circle when the charger reports
    power but no state of charge. Distance is the circle's own circumference,
    handed in per render as --flow, the same arrangement as --sweep above. */
@@ -259,48 +206,7 @@ body::before {
     glow-breathe 2.6s ease-in-out infinite;
 }
 
-/* Forecourt glow: the charger in the background photo, lit up.
-   See forecourt-glow.tsx for why the frame is sized this way: it reproduces
-   `background-size: cover` at `88% center` for a 1536 x 1024 image, so the
-   shapes land on the charger and cable at any screen shape. */
-.forecourt-glow {
-  container-type: size;
-}
-.forecourt-glow__frame {
-  position: absolute;
-  width: max(100cqw, 150cqh);
-  height: calc(max(100cqw, 150cqh) / 1.5);
-  left: calc((100cqw - max(100cqw, 150cqh)) * 0.88);
-  top: calc((100cqh - max(100cqw, 150cqh) / 1.5) * 0.5);
-}
-
-@keyframes fg-ambient {
-  0%, 100% { opacity: 0.7; }
-  50%      { opacity: 1; }
-}
-@keyframes fg-screen {
-  0%, 100% { opacity: 0.5; }
-  50%      { opacity: 1; }
-}
-/* A travelling pulse, then a rest before the next. The offsets come from each
-   layer (--from, --to) so the layers of one pulse stay head to head. */
-@keyframes fg-travel {
-  0%        { stroke-dashoffset: var(--from); }
-  70%, 100% { stroke-dashoffset: var(--to); }
-}
-
-.fg-ambient { animation: fg-ambient 4.5s ease-in-out infinite; }
-.fg-screen  { animation: fg-screen 3.6s ease-in-out infinite; }
-.fg-sweep   { animation: fg-travel 6s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
-.fg-flow    { animation: fg-travel 3.4s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
-.fg-port    { animation: fg-screen 2.4s ease-in-out infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .fg-ambient,
-  .fg-screen,
-  .fg-sweep,
-  .fg-flow,
-  .fg-port,
   .live-dot,
   .arc-glow,
   .arc-sweep,
@@ -312,31 +218,10 @@ body::before {
   }
 }
 
-/* -- Print ------------------------------------------------------------------
-   The QR sheet is the one thing here that ends up on paper. Browsers drop
-   backgrounds by default, which happens to be right, but "print background
-   graphics" is a checkbox a user can tick and the page ground is now navy.
-   Forcing it white means the sheet prints the same either way, and the ink
-   goes dark with it so nothing comes out white on white. */
+/* -- Print -------------------------------------------------------------- */
 @media print {
   body {
     background: #ffffff;
     color: #111111;
-  }
-  body::before {
-    display: none;
-  }
-  .app-panel {
-    height: auto;
-    overflow: visible;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-  :root {
-    --color-ink: #111111;
-    --color-ink-soft: #2f3437;
-    --color-ink-muted: #555555;
-    --color-line: #cccccc;
   }
 }

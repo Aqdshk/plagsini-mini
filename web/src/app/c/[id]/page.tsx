@@ -11,7 +11,7 @@ import { InstallPrompt } from "@/components/install-prompt";
 import { LiveStartForm, LiveStatusBadge } from "@/components/live-bay";
 import { CarCharging } from "@/components/art";
 import { DemoBanner } from "@/components/demo-banner";
-import { Card } from "@/components/ui";
+import { BrandBar, Card, SectionLabel } from "@/components/ui";
 
 /**
  * QR landing, and the first screen every guest sees.
@@ -25,12 +25,37 @@ import { Card } from "@/components/ui";
  * reaches the bill surprised.
  */
 
-const STEPS = [
-  { title: "Plug in", body: "Connect the charging cable to your car." },
-  { title: "Fill in & start", body: "Enter your name and phone number below, then tap Start charging." },
-  { title: "Charge", body: "Watch SOC, power and kWh live. Charging stops when your car is full, or tap Stop." },
-  { title: "Pay after charging", body: "You will see the total amount. Pay the owner by DuitNow QR shown on screen." },
+const STEPS: { title: string; body: string; icon: string; pay?: boolean }[] = [
+  {
+    title: "Plug in",
+    body: "Connect the charging cable to your car.",
+    icon: "M7 3v4M11 3v4M5 7h8v3a4 4 0 0 1-8 0V7ZM9 14v3a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3V9",
+  },
+  {
+    title: "Fill in & start",
+    body: "Enter your name and phone number below, then tap Start charging.",
+    icon: "M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4",
+  },
+  {
+    title: "Charge",
+    body: "Watch SOC, current, kWh and power live. It stops when your car is full, or when you tap Stop.",
+    icon: "M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z",
+  },
+  {
+    title: "Pay after charging",
+    body: "You will see the total amount, then pay the owner by DuitNow QR shown on screen.",
+    icon: "M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2M3 7v10a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3M3 7h16a1 1 0 0 1 1 1v3M20 11h-4a2 2 0 0 0 0 4h4v-4Z",
+    pay: true,
+  },
 ];
+
+function StepIcon({ d }: { d: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d={d} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export default async function QrLandingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -60,77 +85,90 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
   const initial = { status: charger.status, startable: canStart(charger.status) };
 
   return (
-    <main className="app-panel mx-auto min-h-dvh max-w-lg px-5 pb-14 pt-8">
-      <div className="rise text-center">
-        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-[var(--color-volt)]">
-          {site.siteName}
-        </p>
-        <h1 className="mt-2 text-[2.25rem] font-bold leading-[1.05] tracking-[-0.035em] text-[var(--color-ink)]">
-          {charger.name}
-        </h1>
-        {charger.location ? (
-          <p className="mt-1.5 text-[0.875rem] text-[var(--color-ink-muted)]">{charger.location}</p>
-        ) : null}
-        <div className="mt-4 flex justify-center">
-          <LiveStatusBadge id={charger.id} initial={initial} />
-        </div>
-      </div>
+    <main className="app-panel mx-auto max-w-lg px-5 pb-16 pt-6">
+      <BrandBar siteName={site.siteName} right={<LiveStatusBadge id={charger.id} initial={initial} />} />
 
       {!isPlagsiniLive() ? <DemoBanner /> : null}
 
-      <CarCharging className="rise mx-auto mt-2 w-full max-w-[260px]" />
+      {/* Hero: which charger, and what it costs, before anything is asked. */}
+      <section
+        className="rise relative mt-5 overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#fff7e6_0%,#ffe7b3_100%)] px-6 pb-5 pt-6"
+        style={{ "--index": 1 } as React.CSSProperties}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[var(--color-volt)]/25 blur-2xl"
+        />
+        <p className="text-[0.75rem] font-semibold text-[var(--color-volt-deep)]">You are at</p>
+        <h1 className="mt-0.5 text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--color-ink)]">
+          {charger.name}
+        </h1>
+        {charger.location ? (
+          <p className="mt-1 text-[0.875rem] text-[var(--color-ink-soft)]">{charger.location}</p>
+        ) : null}
 
-      {/* The price, big, before anything else is asked of the guest. */}
-      <Card index={1} className="mt-2 flex items-center justify-between px-5 py-4">
-        <div>
-          <div className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
-            Rate
+        <div className="mt-5 flex items-end justify-between gap-3">
+          <div className="shrink-0 rounded-[20px] bg-[var(--color-surface)] px-4 py-3 shadow-[0_8px_24px_-12px_rgba(120,80,20,0.45)]">
+            <div className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
+              Price
+            </div>
+            <div className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
+              <span className="tnum text-[1.75rem] font-extrabold leading-none tracking-[-0.02em] text-[var(--color-ink)]">
+                {rm(charger.ratePerKwh)}
+              </span>
+              <span className="text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">/kWh</span>
+            </div>
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="tnum text-[1.75rem] font-bold leading-none text-[var(--color-ink)]">
-              {rm(charger.ratePerKwh)}
-            </span>
-            <span className="text-[0.8125rem] text-[var(--color-ink-muted)]">/ kWh</span>
-          </div>
+          <CarCharging className="min-w-0 max-w-[150px] flex-1" />
         </div>
-        <div className="text-right text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
-          {charger.connectorType !== "—" ? <div>{charger.connectorType}</div> : null}
-          {charger.maxPowerKw ? <div>Up to {charger.maxPowerKw} kW</div> : null}
-        </div>
-      </Card>
 
-      <Card index={2} className="mt-4 px-5 py-5">
-        <h2 className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
-          How to charge
-        </h2>
-        <ol className="mt-4 space-y-4">
-          {STEPS.map((s, i) => {
-            const pay = i === STEPS.length - 1;
-            return (
-              <li key={s.title} className="flex gap-3.5">
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.8125rem] font-bold ${
-                    pay ? "bg-[#fbf1d9] text-[#956400]" : "bg-[#e3f8ee] text-[#0e8a5f]"
-                  }`}
-                >
-                  {i + 1}
-                </span>
-                <div>
-                  <div className="text-[0.9375rem] font-semibold text-[var(--color-ink)]">{s.title}</div>
-                  <div className="mt-0.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-muted)]">
-                    {s.body}
-                  </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[charger.connectorType !== "—" ? charger.connectorType : null, charger.maxPowerKw ? `Up to ${charger.maxPowerKw} kW` : null, "Pay after charging"]
+            .filter(Boolean)
+            .map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full bg-white/70 px-3 py-1 text-[0.75rem] font-semibold text-[var(--color-ink-soft)]"
+              >
+                {chip}
+              </span>
+            ))}
+        </div>
+      </section>
+
+      {/* How to charge, as a timeline. The last step, paying, is set apart in
+          amber so nobody reaches the bill surprised. */}
+      <Card index={2} className="mt-5 px-5 py-5">
+        <SectionLabel>How to charge</SectionLabel>
+        <ol className="mt-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="relative flex gap-4 pb-5 last:pb-0">
+              {i < STEPS.length - 1 ? (
+                <span aria-hidden className="absolute left-[19px] top-10 bottom-0 w-[2px] rounded-full bg-[var(--color-line)]" />
+              ) : null}
+              <span
+                className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  s.pay
+                    ? "bg-[var(--color-volt)] text-[var(--color-ink)]"
+                    : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-soft)]"
+                }`}
+              >
+                <StepIcon d={s.icon} />
+              </span>
+              <div className={`min-w-0 pt-1 ${s.pay ? "rounded-[14px] bg-[var(--color-volt-soft)] -mt-1 px-3 py-2" : ""}`}>
+                <div className="text-[0.9375rem] font-bold text-[var(--color-ink)]">
+                  <span className="mr-1.5 text-[var(--color-ink-muted)]">{i + 1}.</span>
+                  {s.title}
                 </div>
-              </li>
-            );
-          })}
+                <div className="mt-0.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">{s.body}</div>
+              </div>
+            </li>
+          ))}
         </ol>
       </Card>
 
-      <Card index={3} className="mt-4 px-5 py-5">
-        <h2 className="mb-4 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
-          Your details
-        </h2>
+      <Card index={3} className="mt-5 px-5 py-5">
+        <SectionLabel className="mb-4">Your details</SectionLabel>
         <LiveStartForm
           id={charger.id}
           initial={initial}
@@ -139,8 +177,8 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         />
       </Card>
 
-      <p className="mt-6 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
-        Powered by <span className="font-semibold text-[var(--color-ink-soft)]">PlagSini</span>
+      <p className="mt-8 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
+        Powered by <span className="font-bold text-[var(--color-ink-soft)]">PlagSini</span>
       </p>
 
       <InstallPrompt />

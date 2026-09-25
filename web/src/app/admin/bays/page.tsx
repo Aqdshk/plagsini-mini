@@ -52,7 +52,7 @@ export default async function BaysAdminPage() {
                 <div className="mt-0.5 truncate text-[0.75rem] text-[var(--color-ink-muted)]">
                   {b.location ?? "No location set"}
                 </div>
-                <div className="mt-1 font-[family-name:var(--font-geist-mono)] text-[0.6875rem] text-[var(--color-ink-muted)]">
+                <div className="mt-1 font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
                   {b.chargePointId} · {b.connectorType ?? "—"} · {b.maxPowerKw ?? "—"} kW ·{" "}
                   <span className="font-semibold text-[var(--color-ink)]">{rm(b.ratePerKwh)}/kWh</span>
                 </div>

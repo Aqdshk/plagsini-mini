@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SocRing } from "@/components/soc-ring";
 import { StopChargeButton } from "@/components/charge-buttons";
-import { CircuitBackdrop } from "@/components/circuit-backdrop";
 import type { LiveSession } from "@/lib/data";
 import { priceFor, rm } from "@/lib/money";
 
@@ -36,35 +35,65 @@ function readingAge(readingAt: string | null): string | null {
   return `${Math.round(secs / 60)} min ago`;
 }
 
-/** One reading. Mono and tabular so digits hold their column as values tick. */
-function Reading({
+const ICONS = {
+  soc: "M7 6h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM21 10v4M8 10v4M11 10v4",
+  current: "M3 12h4l3-7 4 14 3-7h4",
+  energy: "M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z",
+  power: "M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",
+};
+
+/**
+ * One of the four figures a guest watches. Each has its own tile, icon and
+ * big mono number, so SOC, current, energy and power can be read at arm's
+ * length without decoding a dial.
+ */
+function Metric({
   label,
   value,
   unit,
+  icon,
+  accent = false,
   ticking = false,
 }: {
   label: string;
   value: string;
   unit?: string;
+  icon: string;
+  accent?: boolean;
   /** A value that moves on its own, so server and client text differ by design. */
   ticking?: boolean;
 }) {
   return (
-    <div className="px-4 py-3.5 text-center">
-      <div className="text-[0.5625rem] font-medium uppercase tracking-[0.12em] text-white/35">
-        {label}
+    <div
+      className={`rounded-[20px] border px-4 py-3.5 ${
+        accent
+          ? "border-[var(--color-volt)]/40 bg-[var(--color-volt-soft)]"
+          : "border-[var(--color-line)] bg-[var(--color-surface)]"
+      }`}
+    >
+      <div className="flex items-center gap-1.5 text-[var(--color-ink-muted)]">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden className={accent ? "text-[var(--color-volt-deep)]" : ""}>
+          <path d={icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span className="text-[0.6875rem] font-bold uppercase tracking-[0.1em]">{label}</span>
       </div>
-      <div className="mt-1.5 flex items-baseline justify-center gap-0.5">
+      <div className="mt-2 flex items-baseline gap-1">
         <span
           suppressHydrationWarning={ticking}
-          className="tnum font-[family-name:var(--font-geist-mono)] text-[1.125rem] leading-none text-white"
+          className="tnum font-mono text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-[var(--color-ink)]"
         >
           {value}
         </span>
-        {unit ? <span className="text-[0.625rem] text-white/35">{unit}</span> : null}
+        {unit ? <span className="text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">{unit}</span> : null}
       </div>
     </div>
   );
+}
+
+/** Energy at `at`, running `powerKw` forward from `base`, at most a minute. */
+function projectKwh(base: { kwh: number; at: number }, powerKw: number, at: number): number {
+  const ms = Math.min(60_000, Math.max(0, at - base.at));
+  return base.kwh + (Math.max(0, powerKw) * ms) / 3_600_000;
 }
 
 export function LiveSessionView({
@@ -82,6 +111,10 @@ export function LiveSessionView({
   const [clock, setClock] = useState(() => elapsed(initial.startedAt));
   const [stale, setStale] = useState(false);
   const [age, setAge] = useState<string | null>(null);
+  // When the figures on screen arrived, and the clock the running total is
+  // projected against. See `liveKwh` below.
+  const [base, setBase] = useState(() => ({ kwh: initial.energyKwh, at: Date.now() }));
+  const [now, setNow] = useState(() => Date.now());
 
   // The duration ticks locally every second so it never looks frozen, while the
   // telemetry refreshes on the slower poll below. Polling every second would
@@ -92,12 +125,15 @@ export function LiveSessionView({
       setClock(elapsed(session.startedAt));
       // Ages the last reading without asking the platform again.
       setAge(readingAge(session.readingAt));
+      setNow(Date.now());
     }, 1000);
     return () => clearInterval(t);
   }, [session.startedAt, session.readingAt]);
 
   useEffect(() => {
     let cancelled = false;
+
+    let lastPower = session.powerKw;
 
     async function poll() {
       try {
@@ -116,7 +152,14 @@ export function LiveSessionView({
           return;
         }
         if (data.live) {
-          setSession(data.live);
+          const next = data.live;
+          const at = Date.now();
+          // Carry on from whichever is further along: the new reading, or
+          // where the projection had already got to. The total on screen
+          // must never count backwards in front of the guest.
+          setBase((prev) => ({ kwh: Math.max(next.energyKwh, projectKwh(prev, lastPower, at)), at }));
+          lastPower = next.powerKw;
+          setSession(next);
           setStale(false);
         } else {
           // Reachable but unreadable: keep the last known figures on screen and
@@ -133,6 +176,8 @@ export function LiveSessionView({
       cancelled = true;
       clearInterval(t);
     };
+    // session.powerKw only seeds lastPower; the poll keeps it current after.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.transactionRef, router]);
 
   const dash = (n: number | null) => (n === null ? "—" : n.toFixed(1));
@@ -157,7 +202,6 @@ export function LiveSessionView({
     if (kwh > 0 && kwh < 1) return { value: Math.round(kwh * 1000).toString(), unit: "Wh" };
     return { value: kwh.toFixed(2), unit: "kWh" };
   };
-  const en = energy(session.energyKwh);
 
   // 1 W rather than 100 W. This charger reports an exact 0 W when idle and a
   // steady 9 W with a phone on the test rig, so anything above a watt is a real
@@ -165,125 +209,137 @@ export function LiveSessionView({
   // leaving the dial dead while energy was genuinely accumulating.
   const flowing = !stale && session.powerKw > 0.001;
 
+  /**
+   * Energy, and so the bill, counting up every second.
+   *
+   * The charger reports only every few seconds to a minute, so the total would
+   * otherwise jump in steps and sit still in between, which is exactly when a
+   * guest watching the money wonders if it is working. Between readings the
+   * last reported power is integrated forward, at most a minute's worth, and
+   * the next real reading takes over. The figure never runs backwards on
+   * screen, and the bill itself is always worked out from the charger's own
+   * final reading, never from this.
+   */
+  const liveKwh = flowing ? projectKwh(base, session.powerKw, now) : base.kwh;
+
+  const en = energy(liveKwh);
+  const liveCost = priceFor(liveKwh, ratePerKwh);
+
+  const status = stale ? "Reconnecting" : flowing ? "Charging" : "Connected, idle";
+
   return (
-    <div className="app-panel mx-auto min-h-dvh max-w-lg px-5 pb-10 pt-10 sm:px-6">
-      <header className="rise flex items-end justify-between gap-4">
+    <div className="app-panel mx-auto max-w-lg px-5 pb-12 pt-6">
+      <header className="rise flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">
+          <p className="truncate text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
             {session.chargerName}
           </p>
-          <h1 className="mt-1 text-[1.875rem] font-bold leading-[1.1] tracking-[-0.035em] text-[var(--color-ink)]">
-            Charging
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-[-0.03em] text-[var(--color-ink)]">
+            {flowing ? "Charging…" : stale ? "Reconnecting" : "Connected"}
           </h1>
         </div>
-        <span className="shrink-0 pb-1 font-[family-name:var(--font-geist-mono)] text-[0.6875rem] text-[var(--color-ink-muted)]">
-          {session.transactionRef}
+        <span
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[0.75rem] font-semibold ${
+            stale
+              ? "bg-[var(--color-pending)] text-[var(--color-pending-ink)]"
+              : flowing
+                ? "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
+                : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-soft)]"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              stale ? "bg-[#d97706]" : flowing ? "live-dot bg-[#22c55e]" : "bg-[#a8a29e]"
+            }`}
+          />
+          {status}
         </span>
       </header>
 
-      {/* The dark panel is the one place the app goes heavy: it is read at a
-          glance, outdoors, often against sunlight bouncing off a windscreen. */}
+      {/* The ring, on its own card, with the running cost directly under it:
+          "how full" and "how much" are the two questions a guest has. */}
       <section
-        className="rise relative mt-6 overflow-hidden rounded-[1.25rem] bg-[var(--color-night)]"
+        className="surface rise relative mt-5 overflow-hidden rounded-[28px] border border-[var(--color-line)] bg-[var(--color-surface)] px-5 pb-5 pt-6 shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]"
         style={{ "--index": 1 } as React.CSSProperties}
       >
-        <CircuitBackdrop />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-6 h-56 w-56 -translate-x-1/2 rounded-full bg-[var(--color-volt)]/10 blur-3xl"
+        />
+        <SocRing
+          soc={session.soc}
+          energyKwh={session.energyKwh}
+          powerKw={session.powerKw}
+          waiting={session.readingAt === null}
+          live={!stale}
+        />
 
-        {/* Status strip. Without this the screen looks identical whether the
-            car is drawing 50 kW or the connection died ten minutes ago. */}
-        <div className="relative flex items-center justify-between border-b border-white/8 px-5 py-3">
-          <span className="inline-flex items-center gap-2 text-[0.625rem] font-medium uppercase tracking-[0.14em]">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                stale
-                  ? "bg-[var(--color-pending-ink)]"
-                  : flowing
-                    ? "live-dot bg-[var(--color-volt)]"
-                    : "bg-white/40"
-              }`}
-            />
-            <span className={stale ? "text-[var(--color-pending)]" : flowing ? "text-[var(--color-volt)]" : "text-white/50"}>
-              {stale ? "Reconnecting" : flowing ? "Charging" : "Connected, idle"}
+        {/* The running total. Dark, big and ticking, because "how much am I
+            spending" is what a guest paying out of pocket keeps glancing at. */}
+        <div className="relative mt-4 rounded-[22px] bg-[var(--color-ink)] px-5 pb-4 pt-4 text-white">
+          <div className="flex items-center justify-between">
+            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
+              Total so far
             </span>
-          </span>
-
-          <span className="flex items-center gap-2">
-            {age ? (
-              <span className="text-[0.5625rem] uppercase tracking-[0.1em] text-white/35">
-                Reading {age}
+            {flowing ? (
+              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[var(--color-volt)]">
+                <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--color-volt)]" />
+                Live
               </span>
             ) : null}
+          </div>
+          <div
+            suppressHydrationWarning
+            className="tnum mt-1 font-mono text-[2.75rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-volt)]"
+          >
+            {rm(liveCost)}
+          </div>
+          <div suppressHydrationWarning className="tnum mt-2 font-mono text-[0.75rem] text-white/55">
+            {liveKwh.toFixed(3)} kWh × {rm(ratePerKwh)}
+          </div>
+        </div>
+
+        <div className="relative mt-3 flex items-center justify-between px-1 text-[0.75rem] text-[var(--color-ink-muted)]">
+          <span>
+            Duration <span suppressHydrationWarning className="tnum font-mono font-semibold text-[var(--color-ink-soft)]">{clock}</span>
+          </span>
+          <span className="flex items-center gap-2">
+            {age ? <span>Reading {age}</span> : null}
             {demo ? (
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[0.5625rem] font-medium uppercase tracking-[0.1em] text-white/55">
+              <span className="rounded-full bg-[var(--color-pending)] px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--color-pending-ink)]">
                 Simulated
               </span>
             ) : null}
           </span>
         </div>
-
-        <div className="relative px-5 pb-6 pt-7">
-          {/* Solid ground directly behind the ring. The backdrop is scaled to
-              cover the panel, so where its traces land depends on the phone's
-              shape, and on some they ran behind the ring and showed through
-              the glow, half hidden. Sizing this to the ring's own box keeps
-              every trace clear of it on any screen. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_closest-side,#14161a_78%,rgba(20,22,26,0.85)_90%,rgba(20,22,26,0)_100%)]"
-          />
-          <SocRing
-            soc={session.soc}
-            energyKwh={session.energyKwh}
-            powerKw={session.powerKw}
-            waiting={session.readingAt === null}
-            live={!stale}
-          />
-        </div>
-
-        {/* The four figures a guest asked for, each in its own cell so none
-            depends on reading the ring: SOC, current, energy and power. */}
-        <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
-          <Reading label="SOC" value={session.soc === null ? "—" : session.soc.toFixed(0)} unit={session.soc === null ? undefined : "%"} />
-          <Reading label="Current" value={dash(session.currentA)} unit="A" />
-        </div>
-        <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
-          <Reading label="Energy" value={en.value} unit={en.unit} />
-          <Reading label="Power" value={pw.value} unit={pw.unit} />
-        </div>
-        <div className="relative grid grid-cols-2 divide-x divide-white/8 border-t border-white/8">
-          <Reading label="Voltage" value={dash(session.voltageV)} unit="V" />
-          <Reading label="Duration" value={clock} ticking />
-        </div>
       </section>
 
-      {/* Running cost. Stated as an estimate: the bill is worked out from the
-          charger's final reading when the session closes. */}
-      <div
-        className="surface rise mt-4 flex items-center justify-between rounded-[20px] border border-white/70 bg-white/[0.93] px-5 py-4 shadow-[0_14px_36px_rgba(0,0,0,0.22)]"
-        style={{ "--index": 2 } as React.CSSProperties}
-      >
-        <div>
-          <div className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
-            Cost so far
-          </div>
-          <div className="mt-0.5 text-[0.75rem] text-[var(--color-ink-muted)]">{rm(ratePerKwh)} / kWh</div>
-        </div>
-        <div className="tnum text-[1.75rem] font-bold leading-none text-[var(--color-ink)]">
-          {rm(priceFor(session.energyKwh, ratePerKwh))}
-        </div>
+      <div className="rise mt-4 grid grid-cols-2 gap-3" style={{ "--index": 2 } as React.CSSProperties}>
+        <Metric
+          label="SOC"
+          value={session.soc === null ? "—" : session.soc.toFixed(0)}
+          unit={session.soc === null ? undefined : "%"}
+          icon={ICONS.soc}
+        />
+        <Metric label="Current" value={dash(session.currentA)} unit="A" icon={ICONS.current} />
+        <Metric label="Energy" value={en.value} unit={en.unit} icon={ICONS.energy} accent ticking />
+        <Metric label="Power" value={pw.value} unit={pw.unit} icon={ICONS.power} />
       </div>
+      <p className="rise mt-2 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
+        Voltage <span className="tnum font-mono font-semibold text-[var(--color-ink-soft)]">{dash(session.voltageV)} V</span>
+      </p>
 
       {stale ? (
-        <p className="rise mt-4 rounded-[0.5rem] bg-[var(--color-pending)] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
+        <p className="rise mt-4 rounded-[14px] bg-[var(--color-pending)] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
           The last reading may be out of date. Your charge is unaffected.
         </p>
       ) : null}
 
-      <div className="rise mt-7" style={{ "--index": 2 } as React.CSSProperties}>
+      <div className="rise mt-6" style={{ "--index": 3 } as React.CSSProperties}>
         <StopChargeButton transactionRef={session.transactionRef} />
-        <p className="mt-3 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
-          The cable unlocks a few seconds after the charger confirms. You will see
-          the total and how to pay straight after.
+        <p className="mt-3 text-center text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
+          The cable unlocks a few seconds after the charger confirms. You will see the total and
+          how to pay straight after.
         </p>
       </div>
     </div>

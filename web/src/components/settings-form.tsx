@@ -12,7 +12,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex w-full items-center justify-center rounded-[14px] bg-[linear-gradient(135deg,#08b981,#18cfa0)] px-5 py-3 text-[0.875rem] font-bold text-white transition active:scale-[0.98] disabled:opacity-40"
+      className="inline-flex w-full items-center justify-center rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-40"
     >
       {pending ? "Saving…" : "Save"}
     </button>
@@ -98,7 +98,7 @@ export function SettingsForm({
           rows={3}
           defaultValue={initial.paymentNote ?? ""}
           placeholder="Or bank transfer to Maybank 1234 5678 9012"
-          className="mt-2 w-full rounded-[14px] border border-transparent bg-[var(--color-surface-sunken)] px-4 py-3 text-[0.9375rem] text-[var(--color-ink)] outline-none focus:border-[#20c997] focus:bg-[var(--color-surface)]"
+          className="mt-2 w-full rounded-[14px] border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 py-3 text-[0.9375rem] text-[var(--color-ink)] outline-none focus:border-[var(--color-volt)] focus:bg-[var(--color-surface)]"
         />
       </label>
 
