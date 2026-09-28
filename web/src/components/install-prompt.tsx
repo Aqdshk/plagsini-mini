@@ -75,9 +75,9 @@ export function InstallPrompt() {
   if (!deferred && !isIos) return null;
 
   return (
-    <div className="surface rise mt-8 rounded-[20px] bg-[var(--color-surface)] p-5 shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
+    <div className="surface rise mt-8 rounded-[20px] neu p-5">
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[var(--color-ink)]">
+        <div className="neu-inset mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="var(--color-volt)" />
           </svg>
@@ -100,7 +100,7 @@ export function InstallPrompt() {
             if (outcome === "accepted") setJustInstalled(true);
             setDeferred(null);
           }}
-          className="mt-4 w-full rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98]"
+          className="mt-4 w-full rounded-full neu-accent px-5 py-3 text-[0.875rem] font-bold transition active:scale-[0.98]"
         >
           Add to home screen
         </button>
@@ -108,7 +108,7 @@ export function InstallPrompt() {
         <>
           <button
             onClick={() => setShowIosHelp((v) => !v)}
-            className="mt-4 w-full rounded-[6px] border border-[var(--color-line)] px-5 py-3 text-[0.875rem] font-medium text-[var(--color-ink)] transition active:scale-[0.98]"
+            className="neu-sm neu-press mt-4 w-full rounded-[16px] px-5 py-3 text-[0.875rem] font-medium text-[var(--color-ink)] transition active:scale-[0.98]"
           >
             {showIosHelp ? "Hide steps" : "Show me how"}
           </button>
@@ -121,7 +121,7 @@ export function InstallPrompt() {
                 { step: "Tap Add. The icon appears with your other apps.", icon: "check" },
               ].map((s, i) => (
                 <li key={s.icon} className="flex gap-3">
-                  <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-sunken)] font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
+                  <span className="tnum mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full neu-inset-sm font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
                     {i + 1}
                   </span>
                   <span className="text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">

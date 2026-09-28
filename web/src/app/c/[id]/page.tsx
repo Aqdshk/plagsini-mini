@@ -92,13 +92,9 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
 
       {/* Hero: which charger, and what it costs, before anything is asked. */}
       <section
-        className="rise relative mt-5 overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#fff7e6_0%,#ffe7b3_100%)] px-6 pb-5 pt-6"
+        className="neu-lg rise relative mt-6 rounded-[32px] px-6 pb-6 pt-6"
         style={{ "--index": 1 } as React.CSSProperties}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[var(--color-volt)]/25 blur-2xl"
-        />
         <p className="text-[0.75rem] font-semibold text-[var(--color-volt-deep)]">You are at</p>
         <h1 className="mt-0.5 text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--color-ink)]">
           {charger.name}
@@ -108,12 +104,12 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         ) : null}
 
         <div className="mt-5 flex items-end justify-between gap-3">
-          <div className="shrink-0 rounded-[20px] bg-[var(--color-surface)] px-4 py-3 shadow-[0_8px_24px_-12px_rgba(120,80,20,0.45)]">
+          <div className="neu-inset shrink-0 rounded-[22px] px-4 py-3">
             <div className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
               Price
             </div>
             <div className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
-              <span className="tnum text-[1.75rem] font-extrabold leading-none tracking-[-0.02em] text-[var(--color-ink)]">
+              <span className="tnum text-[1.75rem] font-extrabold leading-none tracking-[-0.02em] text-[var(--color-volt-deep)]">
                 {rm(charger.ratePerKwh)}
               </span>
               <span className="text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">/kWh</span>
@@ -128,7 +124,7 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
             .map((chip) => (
               <span
                 key={chip}
-                className="rounded-full bg-white/70 px-3 py-1 text-[0.75rem] font-semibold text-[var(--color-ink-soft)]"
+                className="neu-sm rounded-full px-3.5 py-1.5 text-[0.75rem] font-semibold text-[var(--color-ink-soft)]"
               >
                 {chip}
               </span>
@@ -138,24 +134,22 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
 
       {/* How to charge, as a timeline. The last step, paying, is set apart in
           amber so nobody reaches the bill surprised. */}
-      <Card index={2} className="mt-5 px-5 py-5">
+      <Card index={2} className="mt-7 px-5 py-6">
         <SectionLabel>How to charge</SectionLabel>
         <ol className="mt-4">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative flex gap-4 pb-5 last:pb-0">
               {i < STEPS.length - 1 ? (
-                <span aria-hidden className="absolute left-[19px] top-10 bottom-0 w-[2px] rounded-full bg-[var(--color-line)]" />
+                <span aria-hidden className="neu-inset-sm absolute left-[18px] top-12 bottom-1 w-[4px] rounded-full" />
               ) : null}
               <span
                 className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                  s.pay
-                    ? "bg-[var(--color-volt)] text-[var(--color-ink)]"
-                    : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-soft)]"
+                  s.pay ? "neu-accent" : "neu-sm text-[var(--color-volt-deep)]"
                 }`}
               >
                 <StepIcon d={s.icon} />
               </span>
-              <div className={`min-w-0 pt-1 ${s.pay ? "rounded-[14px] bg-[var(--color-volt-soft)] -mt-1 px-3 py-2" : ""}`}>
+              <div className={`min-w-0 pt-1 ${s.pay ? "neu-inset -mt-1 rounded-[16px] px-3.5 py-2.5" : ""}`}>
                 <div className="text-[0.9375rem] font-bold text-[var(--color-ink)]">
                   <span className="mr-1.5 text-[var(--color-ink-muted)]">{i + 1}.</span>
                   {s.title}
@@ -167,7 +161,7 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         </ol>
       </Card>
 
-      <Card index={3} className="mt-5 px-5 py-5">
+      <Card index={3} className="mt-7 px-5 py-6">
         <SectionLabel className="mb-4">Your details</SectionLabel>
         <LiveStartForm
           id={charger.id}

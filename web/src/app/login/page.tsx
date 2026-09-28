@@ -18,7 +18,7 @@ export default async function LoginPage() {
         </p>
         <h1 className="mt-2 text-[2rem] font-extrabold tracking-[-0.03em] text-[var(--color-ink)]">Owner login</h1>
       </div>
-      <div className="surface rise mt-6 rounded-[28px] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-[0_12px_32px_-12px_rgba(120,80,20,0.25)]">
+      <div className="surface rise mt-6 rounded-[28px] neu p-6">
         <LoginForm />
       </div>
     </main>

@@ -18,7 +18,7 @@ export function PaymentControls({
 }) {
   const [state, action] = useActionState<PaymentState, FormData>(setPaymentAction, null);
 
-  const btn = "rounded-[8px] px-3 py-1.5 text-[0.75rem] font-semibold transition active:scale-[0.97]";
+  const btn = "neu-press rounded-[12px] px-3.5 py-2 text-[0.75rem] font-semibold";
 
   return (
     <form action={action} className="flex flex-wrap items-center justify-end gap-2">
@@ -29,18 +29,18 @@ export function PaymentControls({
           inputMode="decimal"
           placeholder="RM"
           aria-label="Amount in RM"
-          className="w-20 rounded-[8px] border border-[var(--color-line)] bg-[var(--color-surface-sunken)] px-2 py-1.5 text-[0.75rem] text-[var(--color-ink)]"
+          className="w-20 rounded-[12px] neu-inset px-2.5 py-2 text-[0.75rem] text-[var(--color-ink)]"
         />
       ) : null}
       {status === "unpaid" ? (
         <>
-          <button name="status" value="paid" className={`${btn} bg-[#0e8a5f] text-white`}>
+          <button name="status" value="paid" className={`${btn} neu-accent`}>
             Mark paid
           </button>
           <button
             name="status"
             value="waived"
-            className={`${btn} bg-[var(--color-surface-sunken)] text-[var(--color-ink)]`}
+            className={`${btn} neu-sm text-[var(--color-ink)]`}
           >
             Waive
           </button>
@@ -49,7 +49,7 @@ export function PaymentControls({
         <button
           name="status"
           value="unpaid"
-          className={`${btn} bg-[var(--color-surface-sunken)] text-[var(--color-ink-muted)]`}
+          className={`${btn} neu-sm text-[var(--color-ink-muted)]`}
         >
           Undo
         </button>

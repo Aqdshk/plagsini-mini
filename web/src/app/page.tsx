@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { deviceSessions } from "@/lib/guest";
 import { getSettings } from "@/lib/settings";
 import { billRef, myt, rm } from "@/lib/money";
-import { BrandBar, Card, SectionLabel } from "@/components/ui";
+import { BrandBar, SectionLabel } from "@/components/ui";
 
 /**
  * Home, for a guest opening the app without scanning.
@@ -15,15 +15,15 @@ import { BrandBar, Card, SectionLabel } from "@/components/ui";
  */
 
 const PAY: Record<string, { label: string; cls: string }> = {
-  unpaid: { label: "Unpaid", cls: "bg-[var(--color-pending)] text-[var(--color-pending-ink)]" },
-  paid: { label: "Paid", cls: "bg-[var(--color-charging)] text-[var(--color-charging-ink)]" },
-  waived: { label: "No charge", cls: "bg-[var(--color-idle)] text-[var(--color-idle-ink)]" },
+  unpaid: { label: "Unpaid", cls: "text-[var(--color-pending-ink)]" },
+  paid: { label: "Paid", cls: "text-[var(--color-charging-ink)]" },
+  waived: { label: "No charge", cls: "text-[var(--color-idle-ink)]" },
 };
 
 /** A phone framing a QR code: what the guest is about to do. */
 function ScanArt() {
   return (
-    <svg viewBox="0 0 120 120" className="h-24 w-24" aria-hidden>
+    <svg viewBox="0 0 120 120" className="h-20 w-20" aria-hidden>
       <rect x="30" y="8" width="60" height="104" rx="12" fill="var(--color-ink)" />
       <rect x="35" y="18" width="50" height="84" rx="6" fill="#ffffff" />
       <g fill="var(--color-ink)">
@@ -36,7 +36,7 @@ function ScanArt() {
       </g>
       <rect x="38" y="48" width="44" height="3" rx="1.5" fill="var(--color-volt)" className="live-dot" />
       <circle cx="98" cy="22" r="10" fill="var(--color-volt)" />
-      <path d="M99 16l-4 6h3l-1 5 4-6h-3l1-5Z" fill="var(--color-ink)" />
+      <path d="M99 16l-4 6h3l-1 5 4-6h-3l1-5Z" fill="#ffffff" />
     </svg>
   );
 }
@@ -55,11 +55,13 @@ export default async function HomePage() {
       <BrandBar siteName={site.siteName} />
 
       <section
-        className="rise mt-6 overflow-hidden rounded-[28px] bg-[linear-gradient(150deg,#fff7e6_0%,#ffe7b3_100%)] px-6 py-6"
+        className="neu-lg rise mt-7 rounded-[32px] px-6 py-6"
         style={{ "--index": 1 } as React.CSSProperties}
       >
         <div className="flex items-center gap-4">
-          <ScanArt />
+          <div className="neu-inset flex h-28 w-28 shrink-0 items-center justify-center rounded-full">
+            <ScanArt />
+          </div>
           <div>
             <h1 className="text-[1.5rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--color-ink)]">
               Scan to charge
@@ -69,9 +71,9 @@ export default async function HomePage() {
             </p>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+        <div className="mt-6 grid grid-cols-3 gap-3 text-center">
           {["Scan", "Charge", "Pay after"].map((t, i) => (
-            <div key={t} className="rounded-[16px] bg-white/70 px-2 py-2.5">
+            <div key={t} className="neu-sm rounded-[18px] px-2 py-3">
               <div className="text-[0.625rem] font-bold text-[var(--color-volt-deep)]">STEP {i + 1}</div>
               <div className="text-[0.8125rem] font-bold text-[var(--color-ink)]">{t}</div>
             </div>
@@ -82,14 +84,14 @@ export default async function HomePage() {
       {owed > 0 ? (
         <Link
           href={`/receipt/${encodeURIComponent(unpaid[0].transactionRef)}`}
-          className="rise mt-4 flex items-center justify-between gap-3 rounded-[20px] bg-[var(--color-ink)] px-5 py-4 text-white"
+          className="neu rise mt-7 flex items-center justify-between gap-3 rounded-[24px] px-5 py-4"
           style={{ "--index": 2 } as React.CSSProperties}
         >
           <div>
-            <div className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white/55">To pay</div>
-            <div className="tnum font-mono text-[1.5rem] font-semibold text-[var(--color-volt)]">{rm(owed)}</div>
+            <div className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-[var(--color-ink-muted)]">To pay</div>
+            <div className="tnum font-mono text-[1.5rem] font-semibold text-[var(--color-pending-ink)]">{rm(owed)}</div>
           </div>
-          <span className="rounded-full bg-[var(--color-volt)] px-4 py-2 text-[0.8125rem] font-bold text-[var(--color-ink)]">
+          <span className="neu-accent rounded-full px-4 py-2.5 text-[0.8125rem] font-bold">
             Pay now →
           </span>
         </Link>
@@ -98,16 +100,16 @@ export default async function HomePage() {
       {sessions.length > 0 ? (
         <div className="mt-8">
           <SectionLabel className="px-1">My charges</SectionLabel>
-          <Card index={3} className="mt-3 divide-y divide-[var(--color-line)] overflow-hidden">
+          <div className="mt-4 space-y-4">
             {sessions.map((s) => {
               const pay = PAY[s.paymentStatus] ?? PAY.unpaid;
               return (
                 <Link
                   key={s.id}
                   href={`/receipt/${encodeURIComponent(s.transactionRef)}`}
-                  className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-[var(--color-canvas)]"
+                  className="neu neu-press rise flex items-center gap-3 rounded-[24px] px-4 py-4"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-volt-soft)] text-[var(--color-volt-deep)]">
+                  <span className="neu-inset flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--color-volt-deep)]">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
                       <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="currentColor" />
                     </svg>
@@ -124,12 +126,12 @@ export default async function HomePage() {
                     <span className="tnum font-mono text-[0.9375rem] font-semibold text-[var(--color-ink)]">
                       {s.amount === null ? "—" : rm(s.amount)}
                     </span>
-                    <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-bold ${pay.cls}`}>{pay.label}</span>
+                    <span className={`neu-inset-sm rounded-full px-2.5 py-0.5 text-[0.625rem] font-bold ${pay.cls}`}>{pay.label}</span>
                   </div>
                 </Link>
               );
             })}
-          </Card>
+          </div>
         </div>
       ) : null}
 

@@ -7,7 +7,7 @@
  */
 export function DemoBanner() {
   return (
-    <div className="rise mt-6 rounded-[12px] border border-[var(--color-pending)] bg-[var(--color-pending)] px-4 py-3">
+    <div className="neu-inset-sm rise mt-6 rounded-[16px] px-4 py-3">
       <p className="text-[0.75rem] leading-[1.5] text-[var(--color-pending-ink)]">
         <span className="font-medium uppercase tracking-[0.08em]">Simulated</span>
         {"  "}

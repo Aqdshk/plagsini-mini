@@ -41,7 +41,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="mt-3 flex h-[3rem] w-full items-center justify-center gap-3 rounded-full sm:mt-7 sm:h-[3.4rem] bg-[var(--color-volt)] text-[1rem] font-bold text-[var(--color-ink)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(245,158,11,0.4)] active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
+      className="mt-3 flex h-[3rem] w-full items-center justify-center gap-3 rounded-full sm:mt-7 sm:h-[3.4rem] neu-accent text-[1rem] font-bold transition active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
     >
       {pending ? (
         "Signing in…"
@@ -64,7 +64,7 @@ export function LoginForm() {
   const [askedForHelp, setAskedForHelp] = useState(false);
 
   const wrap =
-    "flex h-[3rem] sm:h-[3.4rem] items-center gap-3 rounded-[14px] border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 text-[var(--color-ink-muted)] transition focus-within:border-[var(--color-volt)] focus-within:bg-[var(--color-surface)] focus-within:shadow-[0_0_0_4px_rgba(245,158,11,0.15)]";
+    "neu-inset flex h-[3rem] sm:h-[3.4rem] items-center gap-3 rounded-[16px] px-4 text-[var(--color-ink-muted)] transition";
   const input =
     "min-w-0 flex-1 bg-transparent text-[0.9375rem] text-[var(--color-ink)] outline-none placeholder:text-[var(--color-ink-muted)]/60";
   const label =
@@ -134,7 +134,7 @@ export function LoginForm() {
         whoever administers the app, so that is what this says.
       */}
       {askedForHelp ? (
-        <p className="mt-3 rounded-[10px] bg-[var(--color-idle)] px-4 py-3 text-[0.8125rem] leading-[1.5] text-[var(--color-idle-ink)]">
+        <p className="mt-3 rounded-[10px] neu-inset-sm px-4 py-3 text-[0.8125rem] leading-[1.5] text-[var(--color-idle-ink)]">
           Passwords are reset on the server with scripts/set-password.mjs. Ask
           whoever set up this app to run it for you.
         </p>
@@ -143,7 +143,7 @@ export function LoginForm() {
       {state?.error ? (
         <p
           role="alert"
-          className="mt-4 rounded-[10px] bg-[var(--color-fault)] px-4 py-3 text-[0.8125rem] text-[var(--color-fault-ink)]"
+          className="mt-4 rounded-[10px] neu-inset-sm px-4 py-3 text-[0.8125rem] text-[var(--color-fault-ink)]"
         >
           {state.error}
         </p>

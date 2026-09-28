@@ -64,7 +64,7 @@ export default async function QrSheetPage() {
           {cards.map((c) => (
             <div
               key={c.id}
-              className="surface break-inside-avoid rounded-[20px] border border-[var(--color-line)] bg-white p-6 text-center print:border-black"
+              className="neu break-inside-avoid rounded-[28px] p-6 text-center print:border print:border-black print:bg-white print:shadow-none"
             >
               <div className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
                 {site.siteName}

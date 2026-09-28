@@ -175,9 +175,9 @@ export function UpdateWatcher({ buildId }: { buildId: string }) {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)]">
       <div
         role="status"
-        className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 rounded-[16px] border border-white/10 bg-[var(--color-ink)] px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        className="pointer-events-auto mx-auto flex max-w-lg items-center gap-3 neu-lg rounded-[22px] px-4 py-3 backdrop-blur-xl"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-volt)]">
+        <span className="neu-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 21v-12" />
             <path d="m7 14 5-5 5 5" />
@@ -185,14 +185,14 @@ export function UpdateWatcher({ buildId }: { buildId: string }) {
           </svg>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.875rem] font-semibold text-white">A new version is ready</p>
-          <p className="text-[0.75rem] text-white/55">Update takes a second and keeps you signed in.</p>
+          <p className="text-[0.875rem] font-semibold text-[var(--color-ink)]">A new version is ready</p>
+          <p className="text-[0.75rem] text-[var(--color-ink-muted)]">Update takes a second and keeps you signed in.</p>
         </div>
         <button
           type="button"
           onClick={update}
           disabled={busy}
-          className="shrink-0 rounded-[12px] bg-[var(--color-volt)] px-4 py-2 text-[0.8125rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-60"
+          className="shrink-0 rounded-[12px] neu-accent px-4 py-2 text-[0.8125rem] font-bold transition active:scale-[0.98] disabled:opacity-60"
         >
           {busy ? "Updating…" : "Update"}
         </button>

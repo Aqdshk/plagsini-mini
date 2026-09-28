@@ -31,7 +31,7 @@ export default async function BaysAdminPage() {
           No chargers yet. Add the first one below.
         </p>
       ) : (
-        <div className="surface mt-4 overflow-hidden rounded-[20px] bg-[var(--color-surface)] shadow-[0_18px_44px_rgba(0,0,0,0.28)]">
+        <div className="surface mt-4 overflow-hidden rounded-[20px] neu">
           {bays.map((b) => (
             <div
               key={b.id}

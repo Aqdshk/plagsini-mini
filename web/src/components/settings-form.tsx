@@ -12,7 +12,7 @@ function Submit() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex w-full items-center justify-center rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-40"
+      className="inline-flex w-full items-center justify-center rounded-full neu-accent px-5 py-3 text-[0.875rem] font-bold transition active:scale-[0.98] disabled:opacity-40"
     >
       {pending ? "Saving…" : "Save"}
     </button>
@@ -46,7 +46,7 @@ export function SettingsForm({
       <div>
         <span className="text-[0.8125rem] font-medium text-[var(--color-ink)]">DuitNow QR</span>
         <div className="mt-2 flex items-start gap-4">
-          <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[var(--color-line)] bg-[var(--color-surface-sunken)]">
+          <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-[12px] neu-inset">
             {preview ? (
               <img src={preview} alt="DuitNow QR preview" className="h-full w-full object-contain" />
             ) : (
@@ -62,7 +62,7 @@ export function SettingsForm({
                 const f = e.target.files?.[0];
                 if (f) setPreview(URL.createObjectURL(f));
               }}
-              className="block w-full text-[0.75rem] text-[var(--color-ink-muted)] file:mr-3 file:rounded-[8px] file:border-0 file:bg-[var(--color-surface-sunken)] file:px-3 file:py-2 file:text-[0.75rem] file:font-semibold file:text-[var(--color-ink)]"
+              className="block w-full text-[0.75rem] text-[var(--color-ink-muted)] file:mr-3 file:rounded-[12px] file:border-0 file:bg-[#dfe5ee] file:px-3 file:py-2 file:text-[0.75rem] file:font-semibold file:text-[var(--color-ink)]"
             />
             <p className="text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
               A screenshot of your bank or e-wallet&apos;s DuitNow QR. PNG or JPG, under 1 MB.
@@ -98,7 +98,7 @@ export function SettingsForm({
           rows={3}
           defaultValue={initial.paymentNote ?? ""}
           placeholder="Or bank transfer to Maybank 1234 5678 9012"
-          className="mt-2 w-full rounded-[14px] border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 py-3 text-[0.9375rem] text-[var(--color-ink)] outline-none focus:border-[var(--color-volt)] focus:bg-[var(--color-surface)]"
+          className="mt-2 w-full rounded-[14px] neu-inset px-4 py-3 text-[0.9375rem] text-[var(--color-ink)] outline-none"
         />
       </label>
 
@@ -108,8 +108,8 @@ export function SettingsForm({
           role="alert"
           className={`rounded-[6px] px-4 py-2.5 text-[0.8125rem] ${
             state.error
-              ? "bg-[var(--color-fault)] text-[var(--color-fault-ink)]"
-              : "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
+              ? "neu-inset-sm text-[var(--color-fault-ink)]"
+              : "neu-inset-sm text-[var(--color-charging-ink)]"
           }`}
         >
           {state.error ?? state.ok}

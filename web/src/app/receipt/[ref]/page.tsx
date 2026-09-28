@@ -18,9 +18,9 @@ import { BrandBar, Card } from "@/components/ui";
  */
 
 const PAY_PILL: Record<string, { label: string; cls: string }> = {
-  unpaid: { label: "Unpaid", cls: "bg-[var(--color-pending)] text-[var(--color-pending-ink)]" },
-  paid: { label: "Paid", cls: "bg-[var(--color-charging)] text-[var(--color-charging-ink)]" },
-  waived: { label: "No charge", cls: "bg-[var(--color-idle)] text-[var(--color-idle-ink)]" },
+  unpaid: { label: "Unpaid", cls: "text-[var(--color-pending-ink)]" },
+  paid: { label: "Paid", cls: "text-[var(--color-charging-ink)]" },
+  waived: { label: "No charge", cls: "text-[var(--color-idle-ink)]" },
 };
 
 function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
@@ -52,17 +52,17 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
       <BrandBar
         siteName={site.siteName}
         right={
-          <span className={`rounded-full px-3 py-1 text-[0.75rem] font-bold ${pill.cls}`}>{pill.label}</span>
+          <span className={`neu-sm rounded-full px-3.5 py-1.5 text-[0.75rem] font-bold ${pill.cls}`}>{pill.label}</span>
         }
       />
 
       {/* The receipt itself. */}
       <section
-        className="surface rise relative mt-6 rounded-[28px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_32px_-12px_rgba(120,80,20,0.22)]"
+        className="neu-lg rise relative mt-7 rounded-[32px]"
         style={{ "--index": 1 } as React.CSSProperties}
       >
         <div className="px-6 pb-6 pt-7 text-center">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-charging)] text-[var(--color-charging-ink)]">
+          <span className="neu inline-flex h-14 w-14 items-center justify-center rounded-full text-[var(--color-volt-deep)]">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -77,8 +77,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
           <div className="mt-5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
             {unpaid ? "Total to pay" : "Total"}
           </div>
-          <div className="tnum mt-1 font-mono text-[3rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-ink)]">
-            {row.amount === null ? "—" : rm(row.amount)}
+          <div className="neu-inset mx-auto mt-3 inline-block rounded-[24px] px-6 py-4">
+            <div className="tnum font-mono text-[2.75rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-volt-deep)]">
+              {row.amount === null ? "—" : rm(row.amount)}
+            </div>
           </div>
           {row.amount === null ? (
             <p className="mt-3 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-muted)]">
@@ -87,12 +89,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
           ) : null}
         </div>
 
-        {/* Torn edge: notches cut into both sides, dashed line between. */}
-        <div aria-hidden className="relative h-0">
-          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full border border-[var(--color-line)] bg-[var(--color-canvas)] [clip-path:inset(0_0_0_50%)]" />
-          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full border border-[var(--color-line)] bg-[var(--color-canvas)] [clip-path:inset(0_50%_0_0)]" />
-          <div className="mx-5 border-t-2 border-dashed border-[var(--color-line)]" />
-        </div>
+        {/* A pressed groove between the total and the breakdown. */}
+        <div aria-hidden className="neu-inset-sm mx-6 h-[6px] rounded-full" />
 
         <div className="px-6 pb-6 pt-5">
           <Row label="Energy" value={row.energyKwh === null ? "—" : `${row.energyKwh.toFixed(2)} kWh`} />
@@ -105,22 +103,22 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
 
       {unpaid ? (
         <>
-          <Card index={2} className="mt-5 px-6 py-6 text-center">
+          <Card index={2} className="mt-8 px-6 py-7 text-center">
             <h2 className="text-[1.125rem] font-extrabold text-[var(--color-ink)]">Please pay now</h2>
             <p className="mt-1 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-muted)]">
               Scan with your banking or e-wallet app, and put
             </p>
-            <p className="mt-2 inline-block rounded-full bg-[var(--color-volt-soft)] px-4 py-1.5 font-mono text-[0.9375rem] font-bold text-[var(--color-volt-deep)]">
+            <p className="neu-inset-sm mt-2 inline-block rounded-full px-5 py-2 font-mono text-[0.9375rem] font-bold text-[var(--color-volt-deep)]">
               {reference}
             </p>
             <p className="mt-1 text-[0.8125rem] text-[var(--color-ink-muted)]">as the reference.</p>
 
             {site.duitnowQr ? (
-              <div className="mx-auto mt-5 w-full max-w-[250px] rounded-[20px] bg-[linear-gradient(150deg,#fff7e6,#ffe7b3)] p-3">
+              <div className="neu-inset mx-auto mt-6 w-full max-w-[250px] rounded-[24px] p-4">
                 <img src={site.duitnowQr} alt="DuitNow QR" className="w-full rounded-[12px] bg-white" />
               </div>
             ) : (
-              <p className="mt-5 rounded-[14px] bg-[var(--color-pending)] px-4 py-3 text-[0.8125rem] text-[var(--color-pending-ink)]">
+              <p className="neu-inset-sm mt-5 rounded-[16px] px-4 py-3 text-[0.8125rem] text-[var(--color-pending-ink)]">
                 The owner has not set up a payment QR yet. Please pay them directly.
               </p>
             )}
@@ -145,9 +143,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
             ) : null}
           </Card>
 
-          <div className="rise mt-6" style={{ "--index": 3 } as React.CSSProperties}>
+          <div className="rise mt-8" style={{ "--index": 3 } as React.CSSProperties}>
             {row.customerPaidClaimAt ? (
-              <p className="rounded-[16px] bg-[var(--color-charging)] px-4 py-3 text-center text-[0.8125rem] leading-[1.5] text-[var(--color-charging-ink)]">
+              <p className="neu-inset-sm rounded-[18px] px-4 py-3 text-center text-[0.8125rem] font-semibold leading-[1.5] text-[var(--color-charging-ink)]">
                 Thanks! The owner has been told you paid and will confirm it shortly.
               </p>
             ) : (

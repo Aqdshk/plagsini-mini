@@ -37,7 +37,7 @@ function FormError({ state }: { state: ChargeState }) {
   return (
     <p
       role="alert"
-      className="mt-3 rounded-[14px] bg-[var(--color-fault)] px-4 py-3 text-center text-[0.8125rem] text-[var(--color-fault-ink)]"
+      className="neu-inset-sm mt-3 rounded-[14px] px-4 py-3 text-center text-[0.8125rem] text-[var(--color-fault-ink)]"
     >
       {state.error}
     </p>
@@ -97,8 +97,8 @@ export function StartChargeForm({
         defaultValue={defaults?.plate}
       />
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-[16px] border border-[var(--color-volt)]/40 bg-[var(--color-volt-soft)] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
-        <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#f59e0b]" />
+      <label className="neu-inset flex cursor-pointer items-start gap-3 rounded-[18px] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
+        <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#10b981]" />
         <span>
           I will pay <strong className="text-[var(--color-ink)]">{rm(ratePerKwh)} per kWh</strong> after charging, using the payment
           details shown when I finish.

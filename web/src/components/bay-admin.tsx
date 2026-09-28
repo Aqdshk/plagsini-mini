@@ -11,7 +11,7 @@ function Submit({ idle, busy }: { idle: string; busy: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex w-full items-center justify-center rounded-full bg-[var(--color-volt)] px-5 py-3 text-[0.875rem] font-bold text-[var(--color-ink)] transition active:scale-[0.98] disabled:opacity-40"
+      className="inline-flex w-full items-center justify-center rounded-full neu-accent px-5 py-3 text-[0.875rem] font-bold transition active:scale-[0.98] disabled:opacity-40"
     >
       {pending ? busy : idle}
     </button>
@@ -26,8 +26,8 @@ function Notice({ state }: { state: BayState }) {
       role="alert"
       className={`mt-3 rounded-[6px] px-4 py-2.5 text-[0.8125rem] ${
         bad
-          ? "bg-[var(--color-fault)] text-[var(--color-fault-ink)]"
-          : "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
+          ? "neu-inset-sm text-[var(--color-fault-ink)]"
+          : "neu-inset-sm text-[var(--color-charging-ink)]"
       }`}
     >
       {state.error ?? state.ok}
@@ -83,7 +83,7 @@ export function AddBayForm({ available }: { available: AddableCharger[] | null }
             required
             value={picked}
             onChange={(e) => setPicked(e.target.value)}
-            className="w-full rounded-[14px] border border-[var(--color-line)] bg-[var(--color-canvas)] px-4 py-3.5 text-[0.9375rem] text-[var(--color-ink)] outline-none transition focus:border-[var(--color-volt)] focus:bg-[var(--color-surface)] focus:shadow-[0_0_0_4px_rgba(245,158,11,0.15)]"
+            className="w-full rounded-[14px] neu-inset px-4 py-3.5 text-[0.9375rem] text-[var(--color-ink)] outline-none transition"
           >
             <option value="">Choose a charger…</option>
             {available.map((c) => (

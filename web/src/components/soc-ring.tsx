@@ -199,7 +199,7 @@ export function SocRing({
         </defs>
 
         {/* Track */}
-        <circle cx={C} cy={C} r={R} fill="none" stroke="var(--color-surface-sunken)" strokeWidth={STROKE} />
+        <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(148,163,184,0.22)" strokeWidth={STROKE} />
 
         {/*
           Flow ring, for a charger that reports no state of charge.
@@ -257,7 +257,7 @@ export function SocRing({
                 cy={C}
                 r={R}
                 fill="none"
-                stroke="#fff3d1"
+                stroke="#d1fae5"
                 strokeWidth={STROKE - 8}
                 strokeLinecap="round"
                 strokeDasharray={`${round(sweepLen)} ${CIRCUMFERENCE}`}

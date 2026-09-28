@@ -1,54 +1,132 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------------
-   Plagsini Mini design tokens.
+   Plagsini Mini design tokens: neumorphism ("soft UI").
 
-   Light and warm on purpose, and deliberately unlike HICOM Charge's navy
-   forecourt: this app lives on a porch or a shop front, is read in daylight,
-   and should feel like a neighbour's charger rather than a fleet depot.
+   Every surface is the same colour as the page. Shape comes only from light:
+   a pale highlight up and to the left, a soft shadow down and to the right,
+   as if the screen were one sheet of moulded plastic. Raised means you can
+   press it or it holds content; inset means a well you type into or a value
+   sitting in a groove.
 
-   Cream ground, white cards, stone ink, one amber accent. Amber carries
-   "energy" and "money" at once, which are the two things this app is about.
+   Neumorphism's known failure is legibility: low contrast everywhere and
+   buttons that look like cards. Two rules keep this one usable. Text stays
+   dark (the soft look is in the shadows, never in the ink), and the one
+   action that matters on each screen is filled with the accent, not just
+   raised, so it can be found at a glance.
    ------------------------------------------------------------------------ */
 @theme {
-  --color-canvas: #faf7f2;
-  --color-surface: #ffffff;
-  --color-surface-sunken: #f4efe6;
-  --color-line: #e9e2d6;
+  --color-canvas: #e4e9f0;
+  --color-surface: #e4e9f0;
+  --color-surface-sunken: #e4e9f0;
+  --color-line: rgba(148, 163, 184, 0.35);
 
-  --color-ink: #1c1917;
-  --color-ink-soft: #44403c;
-  --color-ink-muted: #78716c;
+  /* The two lights. Tuned together: the dark one is the background pulled
+     towards slate, the light one is near white. */
+  --color-neu-light: #ffffff;
+  --color-neu-dark: #b8c2d1;
 
-  /* Status pastels: meaning only, never decoration. */
-  --color-charging: #e8f7ee;
-  --color-charging-ink: #15803d;
-  --color-idle: #eef2f7;
-  --color-idle-ink: #334155;
-  --color-fault: #fdecec;
+  --color-ink: #1e293b;
+  --color-ink-soft: #334155;
+  --color-ink-muted: #64748b;
+
+  /* Status: coloured ink on a barely tinted ground, so a status reads as a
+     colour without breaking the one-material look. */
+  --color-charging: #dcefe6;
+  --color-charging-ink: #047857;
+  --color-idle: #dde6f2;
+  --color-idle-ink: #1d4ed8;
+  --color-fault: #f2dfe2;
   --color-fault-ink: #b91c1c;
-  --color-pending: #fef3c7;
+  --color-pending: #efe8d6;
   --color-pending-ink: #92400e;
 
-  /* The accent in two weights. The bright one fills buttons, arcs and
-     chips; the deep one is the only amber dark enough to be text on white. */
-  --color-volt: #f59e0b;
-  --color-volt-deep: #b45309;
-  --color-volt-soft: #fff4dc;
+  /* The accent. Emerald: energy, and close to PlagSini's own green. */
+  --color-volt: #10b981;
+  --color-volt-deep: #047857;
+  --color-volt-soft: #d5ede3;
 
-  /* Kept for the few places that want a dark block (the QR sheet header). */
-  --color-night: #1c1917;
-  --color-night-soft: #292524;
+  --color-night: #1e293b;
+  --color-night-soft: #334155;
 
   --font-sans: var(--font-jakarta), "Segoe UI", "Helvetica Neue", sans-serif;
   --font-mono: var(--font-jbmono), "SF Mono", Consolas, monospace;
 
-  --radius-card: 24px;
-  --radius-control: 14px;
+  --radius-card: 28px;
+  --radius-control: 16px;
 }
 
-/* A white panel. The tokens above are already right on white, so this is
-   now only a hook, kept because every card in the app carries it. */
+/* -- The material -----------------------------------------------------------
+   Raised and inset, in three weights. Utilities rather than Tailwind shadow
+   classes so the whole app's depth is tuned here, in one place. */
+@utility neu {
+  background: var(--color-canvas);
+  box-shadow:
+    9px 9px 18px var(--color-neu-dark),
+    -9px -9px 18px var(--color-neu-light);
+}
+@utility neu-sm {
+  background: var(--color-canvas);
+  box-shadow:
+    4px 4px 9px var(--color-neu-dark),
+    -4px -4px 9px var(--color-neu-light);
+}
+@utility neu-lg {
+  background: var(--color-canvas);
+  box-shadow:
+    14px 14px 30px var(--color-neu-dark),
+    -14px -14px 30px var(--color-neu-light);
+}
+/* A well. A focused field keeps its well and gains an accent rim. */
+@utility neu-inset {
+  background: var(--color-canvas);
+  box-shadow:
+    inset 6px 6px 12px var(--color-neu-dark),
+    inset -6px -6px 12px var(--color-neu-light);
+  &:focus,
+  &:focus-within {
+    outline: none;
+    box-shadow:
+      inset 6px 6px 12px var(--color-neu-dark),
+      inset -6px -6px 12px var(--color-neu-light),
+      0 0 0 2px rgba(16, 185, 129, 0.55);
+  }
+}
+@utility neu-inset-sm {
+  background: var(--color-canvas);
+  box-shadow:
+    inset 3px 3px 6px var(--color-neu-dark),
+    inset -3px -3px 6px var(--color-neu-light);
+}
+/* Anything pressable sinks when pressed. */
+@utility neu-press {
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+  &:active:not(:disabled) {
+    box-shadow:
+      inset 4px 4px 9px var(--color-neu-dark),
+      inset -4px -4px 9px var(--color-neu-light);
+    transform: scale(0.99);
+  }
+}
+/* The accent-filled action: the same soft lift, plus a glow of its own
+   colour, so it reads as lit rather than moulded. */
+@utility neu-accent {
+  background: linear-gradient(145deg, #13c98d, #0ea673);
+  color: #ffffff;
+  box-shadow:
+    6px 6px 14px var(--color-neu-dark),
+    -6px -6px 14px var(--color-neu-light),
+    0 8px 18px -8px rgba(16, 185, 129, 0.7);
+  &:active:not(:disabled) {
+    box-shadow:
+      inset 4px 4px 9px rgba(4, 120, 87, 0.6),
+      inset -4px -4px 9px rgba(52, 211, 153, 0.5);
+  }
+}
+
+/* A white panel. Kept only as a hook; the tokens are right everywhere. */
 .surface {
 }
 
@@ -63,19 +141,12 @@ html {
 
 body {
   background-color: var(--color-canvas);
-  /* A warm wash in the top corner, so the page is not a flat sheet. */
-  background-image:
-    radial-gradient(90% 45% at 100% 0%, rgba(245, 158, 11, 0.14), transparent 70%),
-    radial-gradient(70% 40% at 0% 100%, rgba(245, 158, 11, 0.07), transparent 70%);
-  background-attachment: fixed;
   color: var(--color-ink-soft);
   font-family: var(--font-sans);
   line-height: 1.6;
   min-height: 100dvh;
 }
 
-/* The column each screen sits in. No glass, no frame: the cards carry the
-   structure now. */
 .app-panel {
   width: 100%;
   min-height: 100dvh;
@@ -172,9 +243,9 @@ body {
 /* The start button breathes once the cable is in, so the one thing to do
    next is the one thing moving. */
 @keyframes ready-ring {
-  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
-  70%  { box-shadow: 0 0 0 14px rgba(245, 158, 11, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+  0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  70%  { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 .ready-ring {
   animation: ready-ring 2s ease-out infinite;

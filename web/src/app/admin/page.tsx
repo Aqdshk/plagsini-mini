@@ -29,9 +29,9 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]["key"];
 
 const PAY: Record<string, string> = {
-  unpaid: "bg-[#fbf1d9] text-[#956400]",
-  paid: "bg-[#e3f8ee] text-[#0e8a5f]",
-  waived: "bg-[#e1f0fd] text-[#1f6c9f]",
+  unpaid: "text-[var(--color-pending-ink)]",
+  paid: "text-[var(--color-charging-ink)]",
+  waived: "text-[var(--color-idle-ink)]",
 };
 
 /** Start of the current month in Malaysian time. */
@@ -92,7 +92,7 @@ export default async function AdminSessionsPage({
       <AdminNav active="sessions" />
       {!isPlagsiniLive() ? <DemoBanner /> : null}
 
-      <div className="surface rise mt-6 grid grid-cols-3 divide-x divide-[var(--color-line)] overflow-hidden rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]">
+      <div className="surface rise mt-6 grid grid-cols-3 divide-x divide-[var(--color-line)] overflow-hidden rounded-[24px] neu">
         {stats.map((s) => (
           <div key={s.label} className="px-4 py-4">
             <div className="text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
@@ -113,8 +113,8 @@ export default async function AdminSessionsPage({
               href={`/admin?f=${x.key}`}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.75rem] font-medium ${
                 filter === x.key
-                  ? "bg-[var(--color-ink)] text-white"
-                  : "border border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)]"
+                  ? "neu-inset text-[var(--color-volt-deep)] font-bold"
+                  : "neu-sm neu-press text-[var(--color-ink-soft)]"
               }`}
             >
               {x.label}
@@ -132,7 +132,7 @@ export default async function AdminSessionsPage({
       {rows.length === 0 ? (
         <p className="rise mt-8 text-center text-[0.875rem] text-[var(--color-ink-muted)]">Nothing here.</p>
       ) : (
-        <div className="surface mt-4 overflow-hidden rounded-[24px] border border-[var(--color-line)] bg-[var(--color-surface)] shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]">
+        <div className="surface mt-4 overflow-hidden rounded-[24px] neu">
           {rows.map((r) => (
             <div
               key={r.id}
@@ -167,7 +167,7 @@ export default async function AdminSessionsPage({
                       }`}
                 </div>
                 {r.customerPaidClaimAt && r.paymentStatus === "unpaid" ? (
-                  <div className="mt-1.5 inline-block rounded-full bg-[#e1f0fd] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[#1f6c9f]">
+                  <div className="neu-inset-sm mt-2 inline-block rounded-full px-3 py-1 text-[0.6875rem] font-semibold text-[var(--color-idle-ink)]">
                     Guest says paid · {myt(r.customerPaidClaimAt)}
                   </div>
                 ) : null}
@@ -176,7 +176,7 @@ export default async function AdminSessionsPage({
                 <div className="flex items-center gap-2">
                   {r.status !== "active" ? (
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[0.5625rem] font-bold uppercase tracking-[0.08em] ${
+                      className={`neu-inset-sm rounded-full px-2.5 py-1 text-[0.5625rem] font-bold uppercase tracking-[0.08em] ${
                         PAY[r.paymentStatus] ?? PAY.unpaid
                       }`}
                     >

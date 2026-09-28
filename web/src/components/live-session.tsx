@@ -65,14 +65,10 @@ function Metric({
 }) {
   return (
     <div
-      className={`rounded-[20px] border px-4 py-3.5 ${
-        accent
-          ? "border-[var(--color-volt)]/40 bg-[var(--color-volt-soft)]"
-          : "border-[var(--color-line)] bg-[var(--color-surface)]"
-      }`}
+      className={`rounded-[22px] px-4 py-4 ${accent ? "neu-inset" : "neu"}`}
     >
       <div className="flex items-center gap-1.5 text-[var(--color-ink-muted)]">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden className={accent ? "text-[var(--color-volt-deep)]" : ""}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden className="text-[var(--color-volt-deep)]">
           <path d={icon} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         <span className="text-[0.6875rem] font-bold uppercase tracking-[0.1em]">{label}</span>
@@ -80,7 +76,7 @@ function Metric({
       <div className="mt-2 flex items-baseline gap-1">
         <span
           suppressHydrationWarning={ticking}
-          className="tnum font-mono text-[1.75rem] font-semibold leading-none tracking-[-0.02em] text-[var(--color-ink)]"
+          className={`tnum font-mono text-[1.75rem] font-semibold leading-none tracking-[-0.02em] ${accent ? "text-[var(--color-volt-deep)]" : "text-[var(--color-ink)]"}`}
         >
           {value}
         </span>
@@ -239,17 +235,17 @@ export function LiveSessionView({
           </h1>
         </div>
         <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[0.75rem] font-semibold ${
+          className={`neu-sm inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.75rem] font-semibold ${
             stale
-              ? "bg-[var(--color-pending)] text-[var(--color-pending-ink)]"
+              ? "text-[var(--color-pending-ink)]"
               : flowing
-                ? "bg-[var(--color-charging)] text-[var(--color-charging-ink)]"
-                : "bg-[var(--color-surface-sunken)] text-[var(--color-ink-soft)]"
+                ? "text-[var(--color-charging-ink)]"
+                : "text-[var(--color-ink-soft)]"
           }`}
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              stale ? "bg-[#d97706]" : flowing ? "live-dot bg-[#22c55e]" : "bg-[#a8a29e]"
+              stale ? "bg-[#d97706]" : flowing ? "live-dot bg-[#10b981]" : "bg-[#94a3b8]"
             }`}
           />
           {status}
@@ -259,13 +255,14 @@ export function LiveSessionView({
       {/* The ring, on its own card, with the running cost directly under it:
           "how full" and "how much" are the two questions a guest has. */}
       <section
-        className="surface rise relative mt-5 overflow-hidden rounded-[28px] border border-[var(--color-line)] bg-[var(--color-surface)] px-5 pb-5 pt-6 shadow-[0_12px_32px_-12px_rgba(120,80,20,0.18)]"
+        className="neu-lg rise relative mt-6 rounded-[32px] px-5 pb-5 pt-6"
         style={{ "--index": 1 } as React.CSSProperties}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-6 h-56 w-56 -translate-x-1/2 rounded-full bg-[var(--color-volt)]/10 blur-3xl"
-        />
+        {/* The gauge sits in a moulded well: a groove for the arc to run in
+            and a raised dial for the readout, both centred on the ring. */}
+        <div className="relative mx-auto w-full max-w-[16rem]">
+          <div aria-hidden className="neu-inset absolute left-1/2 top-1/2 aspect-square w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+          <div aria-hidden className="neu absolute left-1/2 top-1/2 aspect-square w-[58%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
         <SocRing
           soc={session.soc}
           energyKwh={session.energyKwh}
@@ -273,16 +270,17 @@ export function LiveSessionView({
           waiting={session.readingAt === null}
           live={!stale}
         />
+        </div>
 
         {/* The running total. Dark, big and ticking, because "how much am I
             spending" is what a guest paying out of pocket keeps glancing at. */}
-        <div className="relative mt-4 rounded-[22px] bg-[var(--color-ink)] px-5 pb-4 pt-4 text-white">
+        <div className="neu-inset relative mt-5 rounded-[24px] px-5 pb-4 pt-4">
           <div className="flex items-center justify-between">
-            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
+            <span className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
               Total so far
             </span>
             {flowing ? (
-              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[var(--color-volt)]">
+              <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold text-[var(--color-volt-deep)]">
                 <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--color-volt)]" />
                 Live
               </span>
@@ -290,11 +288,11 @@ export function LiveSessionView({
           </div>
           <div
             suppressHydrationWarning
-            className="tnum mt-1 font-mono text-[2.75rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-volt)]"
+            className="tnum mt-1 font-mono text-[2.75rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-volt-deep)]"
           >
             {rm(liveCost)}
           </div>
-          <div suppressHydrationWarning className="tnum mt-2 font-mono text-[0.75rem] text-white/55">
+          <div suppressHydrationWarning className="tnum mt-2 font-mono text-[0.75rem] text-[var(--color-ink-muted)]">
             {liveKwh.toFixed(3)} kWh × {rm(ratePerKwh)}
           </div>
         </div>
@@ -306,7 +304,7 @@ export function LiveSessionView({
           <span className="flex items-center gap-2">
             {age ? <span>Reading {age}</span> : null}
             {demo ? (
-              <span className="rounded-full bg-[var(--color-pending)] px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--color-pending-ink)]">
+              <span className="neu-inset-sm rounded-full px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.08em] text-[var(--color-pending-ink)]">
                 Simulated
               </span>
             ) : null}
@@ -314,7 +312,7 @@ export function LiveSessionView({
         </div>
       </section>
 
-      <div className="rise mt-4 grid grid-cols-2 gap-3" style={{ "--index": 2 } as React.CSSProperties}>
+      <div className="rise mt-7 grid grid-cols-2 gap-4" style={{ "--index": 2 } as React.CSSProperties}>
         <Metric
           label="SOC"
           value={session.soc === null ? "—" : session.soc.toFixed(0)}
@@ -330,12 +328,12 @@ export function LiveSessionView({
       </p>
 
       {stale ? (
-        <p className="rise mt-4 rounded-[14px] bg-[var(--color-pending)] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
+        <p className="neu-inset-sm rise mt-4 rounded-[14px] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
           The last reading may be out of date. Your charge is unaffected.
         </p>
       ) : null}
 
-      <div className="rise mt-6" style={{ "--index": 3 } as React.CSSProperties}>
+      <div className="rise mt-8" style={{ "--index": 3 } as React.CSSProperties}>
         <StopChargeButton transactionRef={session.transactionRef} />
         <p className="mt-3 text-center text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
           The cable unlocks a few seconds after the charger confirms. You will see the total and
