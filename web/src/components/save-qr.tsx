@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 /**
  * Save the owner's DuitNow QR to the guest's photos.
@@ -28,10 +28,23 @@ function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 
+/** A data: URL as a File, decoded in memory. Null if it is not base64 image data. */
+function fileFromDataUrl(dataUrl: string, filename: string): File | null {
+  const m = /^data:([^;,]+);base64,(.*)$/.exec(dataUrl);
+  if (!m || typeof atob !== "function") return null;
+  try {
+    const bin = atob(m[2]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], filename, { type: m[1] });
+  } catch {
+    return null;
+  }
+}
+
 type State = "idle" | "shared" | "downloaded" | "hold";
 
 export function SaveQrButton({ dataUrl, reference }: { dataUrl: string; reference: string }) {
-  const [file, setFile] = useState<File | null>(null);
   // False on the server and during hydration, the real answer right after, so
   // the first render matches the HTML and the hint then switches if needed.
   const ios = useSyncExternalStore(
@@ -45,18 +58,10 @@ export function SaveQrButton({ dataUrl, reference }: { dataUrl: string; referenc
   const filename = `DuitNow-QR-${reference}.${ext}`;
 
   // Ready before the tap, so the tap can go straight to the share sheet.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(dataUrl)
-      .then((r) => r.blob())
-      .then((blob) => {
-        if (!cancelled) setFile(new File([blob], filename, { type: blob.type }));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [dataUrl, filename]);
+  // Decoded here rather than with fetch(dataUrl): the site's CSP allows
+  // connect-src 'self' only, which blocks fetching a data: URL, and that is
+  // exactly how this button sat disabled in production while working locally.
+  const file = useMemo(() => fileFromDataUrl(dataUrl, filename), [dataUrl, filename]);
 
   function download(f: File) {
     const url = URL.createObjectURL(f);
