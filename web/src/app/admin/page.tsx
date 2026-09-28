@@ -92,47 +92,88 @@ export default async function AdminSessionsPage({
       <AdminNav active="sessions" />
       {!isPlagsiniLive() ? <DemoBanner /> : null}
 
-      <div className="surface rise mt-6 grid grid-cols-3 divide-x divide-[var(--color-line)] overflow-hidden rounded-[24px] neu">
+      {/* The owner cannot take a single payment until there is a QR to pay
+          into, and the Payment tab is easy to miss. Say so here, where they
+          land after signing in. */}
+      {!site.duitnowQr ? (
+        <div className="neu-inset rise mt-6 flex flex-col gap-3 rounded-[24px] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="text-[0.875rem] font-bold text-[var(--color-pending-ink)]">DuitNow QR not set up</div>
+            <div className="mt-0.5 text-[0.8125rem] text-[var(--color-ink-soft)]">
+              Guests see it on the receipt to pay you. Upload it before anyone charges.
+            </div>
+          </div>
+          <Link
+            href="/admin/payment"
+            className="neu-accent neu-press shrink-0 rounded-[16px] px-4 py-2.5 text-center text-[0.8125rem] font-bold"
+          >
+            Set up payment →
+          </Link>
+        </div>
+      ) : null}
+
+      {/* Three raised tiles rather than one panel split by hairlines: in soft
+          UI a divider line is the one thing that reads as drawn on. */}
+      <div className="rise mt-7 grid grid-cols-3 gap-3 sm:gap-5">
         {stats.map((s) => (
-          <div key={s.label} className="px-4 py-4">
-            <div className="text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-[var(--color-ink-muted)]">
+          <div key={s.label} className="neu min-w-0 rounded-[22px] px-3 py-4 sm:px-4">
+            <div className="truncate text-[0.5625rem] font-bold uppercase tracking-[0.06em] text-[var(--color-ink-muted)] sm:text-[0.625rem] sm:tracking-[0.1em]">
               {s.label}
             </div>
-            <div className="tnum mt-1 text-[1.0625rem] font-bold text-[var(--color-ink)] sm:text-[1.375rem]">
+            <div className="tnum mt-1.5 truncate text-[1rem] font-bold text-[var(--color-ink)] sm:text-[1.375rem]">
               {s.value}
             </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        {/* A segmented control: one inset track, the chosen filter raised in
+            it. No overflow clipping here, or the raised tab loses its shadow. */}
+        <nav className="neu-inset grid w-full grid-cols-4 gap-1 rounded-[18px] p-1.5 sm:w-auto" aria-label="Filter sessions">
           {FILTERS.map((x) => (
             <Link
               key={x.key}
               href={`/admin?f=${x.key}`}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-[0.75rem] font-medium ${
+              aria-current={filter === x.key ? "page" : undefined}
+              className={`rounded-[13px] px-1 py-2 text-center text-[0.6875rem] whitespace-nowrap transition sm:px-3.5 sm:text-[0.75rem] ${
                 filter === x.key
-                  ? "neu-inset text-[var(--color-volt-deep)] font-bold"
-                  : "neu-sm neu-press text-[var(--color-ink-soft)]"
+                  ? "neu-sm font-bold text-[var(--color-volt-deep)]"
+                  : "font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
               }`}
             >
               {x.label}
             </Link>
           ))}
-        </div>
+        </nav>
         <a
           href="/api/admin/export"
-          className="text-[0.75rem] font-medium text-[var(--color-ink-soft)] underline underline-offset-4"
+          className="neu-sm neu-press inline-flex items-center gap-2 rounded-[14px] px-4 py-2.5 text-[0.75rem] font-semibold text-[var(--color-ink-soft)]"
         >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
           Download CSV
         </a>
       </div>
 
       {rows.length === 0 ? (
-        <p className="rise mt-8 text-center text-[0.875rem] text-[var(--color-ink-muted)]">Nothing here.</p>
+        <div className="neu-inset rise mt-6 rounded-[24px] px-5 py-10 text-center">
+          <div className="text-[0.9375rem] font-semibold text-[var(--color-ink-soft)]">
+            {filter === "unpaid"
+              ? "Nothing owed right now"
+              : filter === "active"
+                ? "No one is charging"
+                : filter === "paid"
+                  ? "No paid sessions yet"
+                  : "No sessions yet"}
+          </div>
+          <div className="mt-1 text-[0.8125rem] text-[var(--color-ink-muted)]">
+            Sessions appear here as soon as a guest starts charging.
+          </div>
+        </div>
       ) : (
-        <div className="surface mt-4 overflow-hidden rounded-[24px] neu">
+        <div className="surface mt-6 overflow-hidden rounded-[24px] neu">
           {rows.map((r) => (
             <div
               key={r.id}

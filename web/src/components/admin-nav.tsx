@@ -38,13 +38,13 @@ export function AdminNav({ active }: { active: AdminTab }) {
         Guest view
       </Link>
 
-      <nav className="neu-inset mt-4 flex gap-1.5 overflow-x-auto rounded-full p-1.5">
+      <nav className="neu-inset mt-4 grid grid-cols-4 gap-1 rounded-[20px] p-1.5">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={t.href}
             aria-current={active === t.key ? "page" : undefined}
-            className={`shrink-0 rounded-full px-4 py-2 text-[0.8125rem] font-medium transition ${
+            className={`rounded-[14px] px-1 py-2 text-center text-[0.75rem] font-medium whitespace-nowrap transition sm:text-[0.8125rem] ${
               active === t.key
                 ? "neu-sm text-[var(--color-volt-deep)] font-bold"
                 : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"
