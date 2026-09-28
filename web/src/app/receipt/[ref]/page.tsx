@@ -5,6 +5,7 @@ import { sessionForDevice } from "@/lib/guest";
 import { getSettings } from "@/lib/settings";
 import { billRef, duration, myt, rm } from "@/lib/money";
 import { ClaimPaidButton } from "@/components/charge-buttons";
+import { SaveQrButton } from "@/components/save-qr";
 import { BrandBar, Card } from "@/components/ui";
 
 /**
@@ -114,9 +115,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
             <p className="mt-1 text-[0.8125rem] text-[var(--color-ink-muted)]">as the reference.</p>
 
             {site.duitnowQr ? (
-              <div className="neu-inset mx-auto mt-6 w-full max-w-[250px] rounded-[24px] p-4">
-                <img src={site.duitnowQr} alt="DuitNow QR" className="w-full rounded-[12px] bg-white" />
-              </div>
+              <>
+                <div className="neu-inset mx-auto mt-6 w-full max-w-[250px] rounded-[24px] p-4">
+                  <img src={site.duitnowQr} alt="DuitNow QR" className="w-full rounded-[12px] bg-white" />
+                </div>
+                <SaveQrButton dataUrl={site.duitnowQr} reference={reference} />
+              </>
             ) : (
               <p className="neu-inset-sm mt-5 rounded-[16px] px-4 py-3 text-[0.8125rem] text-[var(--color-pending-ink)]">
                 The owner has not set up a payment QR yet. Please pay them directly.
