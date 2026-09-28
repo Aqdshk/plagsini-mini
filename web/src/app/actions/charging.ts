@@ -6,7 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { chargeSessions } from "@/db/schema";
 import { beginCharge, endCharge } from "@/lib/charging";
-import { ensureDeviceHash, normalisePhone, normalisePlate, sessionForDevice } from "@/lib/guest";
+import { ensureDeviceHash, normalisePhone, normalisePlate, reclaim, sessionForDevice } from "@/lib/guest";
 
 export type ChargeState = { error?: string } | null;
 
@@ -80,4 +80,23 @@ export async function claimPaidAction(
   revalidatePath(`/receipt/${ref}`);
   revalidatePath("/admin");
   return null;
+}
+
+/**
+ * Continue a charge this browser lost track of (closed Private tab, another
+ * browser), by the phone number it was started with. See `reclaim`.
+ */
+export async function resumeChargeAction(
+  _prev: ChargeState,
+  formData: FormData,
+): Promise<ChargeState> {
+  const chargerId = str(formData, "chargerId");
+  const phone = str(formData, "phone");
+  if (!phone) return { error: "Enter the phone number you started with." };
+
+  const result = await reclaim(chargerId, phone, await ensureDeviceHash());
+  if (!result.ok) return { error: result.error };
+
+  const ref = encodeURIComponent(result.row.transactionRef);
+  redirect(result.row.status === "active" ? `/session/${ref}` : `/receipt/${ref}`);
 }

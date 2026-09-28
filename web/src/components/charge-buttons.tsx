@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   claimPaidAction,
+  resumeChargeAction,
   startChargeAction,
   stopChargeAction,
   type ChargeState,
@@ -135,6 +136,47 @@ export function ClaimPaidButton({ transactionRef }: { transactionRef: string }) 
     <form action={action}>
       <input type="hidden" name="transactionRef" value={transactionRef} />
       <Pending idle="I have paid" busy="Sending…" />
+      <FormError state={state} />
+    </form>
+  );
+}
+
+/**
+ * "This is my charge." For a guest whose browser forgot them: they give the
+ * phone number they started with and are taken back to their charge, or to
+ * its bill if it has already ended. Collapsed until asked for, so it does not
+ * compete with the start form for someone who is just arriving.
+ */
+export function ResumeChargeForm({ chargerId, running }: { chargerId: string; running: boolean }) {
+  const [state, action] = useActionState<ChargeState, FormData>(resumeChargeAction, null);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="neu-sm neu-press w-full rounded-[20px] px-5 py-3.5 text-[0.875rem] font-bold text-[var(--color-volt-deep)]"
+      >
+        {running ? "Is this your charge? Continue it →" : "Just finished here? See your bill →"}
+      </button>
+    );
+  }
+
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="chargerId" value={chargerId} />
+      <Field
+        label="Phone number you started with"
+        name="phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        placeholder="012-345 6789"
+        required
+        autoFocus
+      />
+      <Pending idle={running ? "Continue my charge" : "Show my bill"} busy="Checking…" />
       <FormError state={state} />
     </form>
   );

@@ -3,12 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { chargeSessions } from "@/db/schema";
 import { canStart, getBay } from "@/lib/chargers";
-import { currentDeviceHash, lastDetails } from "@/lib/guest";
+import { currentDeviceHash, lastDetails, reclaimableOn } from "@/lib/guest";
 import { getSettings } from "@/lib/settings";
 import { rm } from "@/lib/money";
 import { isPlagsiniLive } from "@/lib/env";
 import { InstallPrompt } from "@/components/install-prompt";
 import { LiveStartForm, LiveStatusBadge } from "@/components/live-bay";
+import { ResumeChargeForm } from "@/components/charge-buttons";
 import { CarCharging } from "@/components/art";
 import { DemoBanner } from "@/components/demo-banner";
 import { BrandBar, Card, SectionLabel } from "@/components/ui";
@@ -81,7 +82,14 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
     if (mine) redirect(`/session/${encodeURIComponent(mine.ref)}`);
   }
 
-  const [site, defaults] = await Promise.all([getSettings(), lastDetails()]);
+  const [site, defaults, recent] = await Promise.all([
+    getSettings(),
+    lastDetails(),
+    reclaimableOn(charger.id),
+  ]);
+  // Someone else's charge, or this guest's own on a browser that lost them.
+  // Offer the way back; the phone number decides which it is.
+  const reclaimable = recent && recent.deviceTokenHash !== device ? recent : null;
   const initial = { status: charger.status, startable: canStart(charger.status) };
 
   return (
@@ -161,7 +169,21 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         </ol>
       </Card>
 
-      <Card index={3} className="mt-7 px-5 py-6">
+      {reclaimable ? (
+        <Card index={3} className="mt-7 px-5 py-6">
+          <SectionLabel className="mb-2">
+            {reclaimable.status === "active" ? "Already charging here?" : "Charged here recently?"}
+          </SectionLabel>
+          <p className="mb-4 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
+            {reclaimable.status === "active"
+              ? "If you closed the page or switched browsers, you can get back to your charge with the phone number you started it with."
+              : "If you closed the page before paying, you can get your bill back with the phone number you started with."}
+          </p>
+          <ResumeChargeForm chargerId={charger.id} running={reclaimable.status === "active"} />
+        </Card>
+      ) : null}
+
+      <Card index={4} className="mt-7 px-5 py-6">
         <SectionLabel className="mb-4">Your details</SectionLabel>
         <LiveStartForm
           id={charger.id}
