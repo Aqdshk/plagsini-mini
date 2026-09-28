@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * Save the owner's DuitNow QR to the guest's photos.
@@ -9,50 +9,108 @@ import { useState } from "react";
  * camera at its own screen. Every Malaysian banking app can "scan from
  * gallery", so the guest needs the image in their photos.
  *
- * How to get it there differs by phone. On iPhone a download link saves to
- * Files, which banking apps do not read, so the share sheet is used instead:
- * it offers "Save Image", which goes to Photos. Android and desktop browsers
- * without file sharing get an ordinary download, which lands in the gallery.
+ * iPhone is the hard case. A download goes to Files, which banking apps do not
+ * read, so on iPhone a download is never used: the share sheet is, because its
+ * "Save Image" goes to Photos. Safari only opens the share sheet straight from
+ * a tap, and an `await` between the tap and `navigator.share` can cost that,
+ * so the file is prepared when the page loads and the tap shares it at once.
+ * If sharing is not possible, the guest is told to press and hold the image,
+ * which offers "Save to Photos" on every iPhone.
+ *
+ * Everywhere else it is an ordinary download: into Downloads on a laptop, into
+ * the gallery on Android. Desktop Chrome can share files too, but a share sheet
+ * on a laptop is the wrong answer to "save this", so only iPhone shares.
  */
+
+function isIos(): boolean {
+  if (typeof navigator === "undefined") return false;
+  // iPadOS reports itself as a Mac; the touch points give it away.
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+type State = "idle" | "shared" | "downloaded" | "hold";
+
 export function SaveQrButton({ dataUrl, reference }: { dataUrl: string; reference: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "saved" | "failed">("idle");
+  const [file, setFile] = useState<File | null>(null);
+  // False on the server and during hydration, the real answer right after, so
+  // the first render matches the HTML and the hint then switches if needed.
+  const ios = useSyncExternalStore(
+    () => () => {},
+    isIos,
+    () => false,
+  );
+  const [state, setState] = useState<State>("idle");
 
   const ext = /^data:image\/(png|jpeg|webp)/.exec(dataUrl)?.[1]?.replace("jpeg", "jpg") ?? "png";
   const filename = `DuitNow-QR-${reference}.${ext}`;
 
-  async function save() {
-    setState("busy");
-    try {
-      const blob = await (await fetch(dataUrl)).blob();
-      const file = new File([blob], filename, { type: blob.type });
+  // Ready before the tap, so the tap can go straight to the share sheet.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(dataUrl)
+      .then((r) => r.blob())
+      .then((blob) => {
+        if (!cancelled) setFile(new File([blob], filename, { type: blob.type }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [dataUrl, filename]);
 
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "DuitNow QR" });
-        setState("saved");
-        return;
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setState("saved");
-    } catch (e) {
-      // Closing the share sheet without choosing anything is not a failure.
-      setState(e instanceof DOMException && e.name === "AbortError" ? "idle" : "failed");
-    }
+  function download(f: File) {
+    const url = URL.createObjectURL(f);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setState("downloaded");
   }
+
+  function save() {
+    if (!file) return;
+    if (!ios) {
+      download(file);
+      return;
+    }
+
+    const canShare = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+    if (canShare) {
+      // No await before this line: it has to run inside the tap.
+      navigator
+        .share({ files: [file], title: "DuitNow QR" })
+        .then(() => setState("shared"))
+        .catch((e) => {
+          if (e instanceof DOMException && e.name === "AbortError") return; // closed the sheet
+          setState("hold");
+        });
+      return;
+    }
+
+    // A download on iPhone lands in Files, not Photos. Say what does work.
+    setState("hold");
+  }
+
+  const hint: Record<State, string> = {
+    idle: ios
+      ? 'Tap, then choose "Save Image" (not "Save to Files"). Then open your banking app, choose Scan QR, and pick it from Photos.'
+      : "Then open your banking app, choose Scan QR, and pick it from your gallery.",
+    shared: ios
+      ? 'If you chose "Save Image", it is in Photos. Open your banking app, choose Scan QR, and pick it from Photos.'
+      : "Open your banking app, choose Scan QR, and pick it from your gallery.",
+    downloaded: "Saved to Downloads. On a phone, open your banking app, choose Scan QR, and pick it from your gallery.",
+    hold: 'Press and hold the QR image above, then choose "Save to Photos". Then scan it from Photos in your banking app.',
+  };
 
   return (
     <div className="mt-5">
       <button
         type="button"
         onClick={save}
-        disabled={state === "busy"}
+        disabled={!file}
         className="neu-sm neu-press inline-flex w-full items-center justify-center gap-2 rounded-[18px] px-5 py-3.5 text-[0.875rem] font-bold text-[var(--color-volt-deep)] disabled:opacity-60"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -64,14 +122,17 @@ export function SaveQrButton({ dataUrl, reference }: { dataUrl: string; referenc
             strokeLinejoin="round"
           />
         </svg>
-        {state === "busy" ? "Preparing…" : "Save QR to Photos"}
+        {ios ? "Save QR to Photos" : "Download QR"}
       </button>
-      <p className="mt-2.5 text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
-        {state === "saved"
-          ? "Saved. Open your banking app, choose Scan QR, then pick it from your gallery."
-          : state === "failed"
-            ? "Could not save it. Press and hold the QR above, then choose Save to Photos."
-            : "Then open your banking app, choose Scan QR, and pick it from your gallery. You can also press and hold the QR to save it."}
+      <p
+        aria-live="polite"
+        className={`mt-2.5 text-[0.75rem] leading-[1.5] ${
+          state === "hold"
+            ? "font-semibold text-[var(--color-pending-ink)]"
+            : "text-[var(--color-ink-muted)]"
+        }`}
+      >
+        {hint[state]}
       </p>
     </div>
   );
