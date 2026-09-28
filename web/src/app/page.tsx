@@ -1,17 +1,19 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { deviceSessions } from "@/lib/guest";
+import { canStart, listBays } from "@/lib/chargers";
+import { ChargerCard } from "@/components/charger-card";
 import { getSettings } from "@/lib/settings";
 import { billRef, myt, rm } from "@/lib/money";
 import { BrandBar, SectionLabel } from "@/components/ui";
 
 /**
- * Home, for a guest opening the app without scanning.
+ * Home: the dashboard.
  *
- * There is no charger list: a guest always starts from the QR sticker on the
- * charger they are standing at. What this page does offer is the charges this
- * phone has made, so an unpaid bill is one tap away, and a running charge
- * takes over the whole screen.
+ * Every charger at the property with its live status and price, so a guest
+ * can see what is free before walking over, and tap one to open the same page
+ * its QR sticker opens. Below that, this phone's own charges, so an unpaid
+ * bill is one tap away. A charge in progress gets a banner at the top rather
+ * than taking over the screen.
  */
 
 const PAY: Record<string, { label: string; cls: string }> = {
@@ -23,7 +25,7 @@ const PAY: Record<string, { label: string; cls: string }> = {
 /** A phone framing a QR code: what the guest is about to do. */
 function ScanArt() {
   return (
-    <svg viewBox="0 0 120 120" className="h-20 w-20" aria-hidden>
+    <svg viewBox="0 0 120 120" className="h-16 w-16" aria-hidden>
       <rect x="30" y="8" width="60" height="104" rx="12" fill="var(--color-ink)" />
       <rect x="35" y="18" width="50" height="84" rx="6" fill="#ffffff" />
       <g fill="var(--color-ink)">
@@ -42,10 +44,12 @@ function ScanArt() {
 }
 
 export default async function HomePage() {
-  const [site, sessions] = await Promise.all([getSettings(), deviceSessions()]);
+  const [site, sessions, bays] = await Promise.all([getSettings(), deviceSessions(), listBays()]);
 
+  // A running charge gets a banner rather than a redirect: the guest may have
+  // come here on purpose, to look at the other chargers.
   const running = sessions.find((s) => s.status === "active");
-  if (running) redirect(`/session/${encodeURIComponent(running.transactionRef)}`);
+  const free = bays.filter((b) => canStart(b.status) || b.status === "available").length;
 
   const unpaid = sessions.filter((s) => s.paymentStatus === "unpaid" && s.amount !== null);
   const owed = unpaid.reduce((n, s) => n + (s.amount ?? 0), 0);
@@ -54,32 +58,22 @@ export default async function HomePage() {
     <main className="app-panel mx-auto max-w-lg px-5 pb-14 pt-6">
       <BrandBar siteName={site.siteName} />
 
-      <section
-        className="neu-lg rise mt-7 rounded-[32px] px-6 py-6"
-        style={{ "--index": 1 } as React.CSSProperties}
-      >
-        <div className="flex items-center gap-4">
-          <div className="neu-inset flex h-28 w-28 shrink-0 items-center justify-center rounded-full">
-            <ScanArt />
-          </div>
-          <div>
-            <h1 className="text-[1.5rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--color-ink)]">
-              Scan to charge
-            </h1>
-            <p className="mt-1.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
-              Point your phone camera at the QR sticker on the charger.
-            </p>
-          </div>
-        </div>
-        <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-          {["Scan", "Charge", "Pay after"].map((t, i) => (
-            <div key={t} className="neu-sm rounded-[18px] px-2 py-3">
-              <div className="text-[0.625rem] font-bold text-[var(--color-volt-deep)]">STEP {i + 1}</div>
-              <div className="text-[0.8125rem] font-bold text-[var(--color-ink)]">{t}</div>
+      {running ? (
+        <Link
+          href={`/session/${encodeURIComponent(running.transactionRef)}`}
+          className="neu-accent neu-press rise mt-7 flex items-center justify-between gap-3 rounded-[24px] px-5 py-4"
+          style={{ "--index": 1 } as React.CSSProperties}
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white/85">
+              <span className="live-dot h-2 w-2 rounded-full bg-white" />
+              Charging now
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="truncate text-[1.0625rem] font-bold">{running.chargerName ?? running.chargerId}</div>
+          </div>
+          <span className="shrink-0 text-[0.875rem] font-bold">View →</span>
+        </Link>
+      ) : null}
 
       {owed > 0 ? (
         <Link
@@ -96,6 +90,41 @@ export default async function HomePage() {
           </span>
         </Link>
       ) : null}
+
+      <section className="mt-9">
+        <div className="flex items-end justify-between px-1">
+          <SectionLabel>Chargers</SectionLabel>
+          {bays.length > 0 ? (
+            <span className="text-[0.75rem] font-semibold text-[var(--color-ink-muted)]">
+              {free} of {bays.length} free
+            </span>
+          ) : null}
+        </div>
+        {bays.length === 0 ? (
+          <div className="neu-inset mt-4 rounded-[24px] px-5 py-8 text-center text-[0.875rem] text-[var(--color-ink-muted)]">
+            No chargers yet.
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {bays.map((b, i) => (
+              <ChargerCard key={b.id} bay={b} index={i + 2} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* How to start, kept small: the list above is now the main thing. */}
+      <section className="neu-inset rise mt-8 flex items-center gap-4 rounded-[26px] px-5 py-4">
+        <div className="shrink-0">
+          <ScanArt />
+        </div>
+        <div>
+          <div className="text-[0.9375rem] font-bold text-[var(--color-ink)]">At the charger?</div>
+          <p className="mt-0.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
+            Scan its QR sticker with your camera, or tap it in the list. Charge, then pay after.
+          </p>
+        </div>
+      </section>
 
       {sessions.length > 0 ? (
         <div className="mt-8">

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -94,6 +95,15 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
 
   return (
     <main className="app-panel mx-auto max-w-lg px-5 pb-16 pt-6">
+      <Link
+        href="/"
+        className="neu-sm neu-press rise mb-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.8125rem] font-semibold text-[var(--color-ink-soft)]"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        All chargers
+      </Link>
       <BrandBar siteName={site.siteName} right={<LiveStatusBadge id={charger.id} initial={initial} />} />
 
       {!isPlagsiniLive() ? <DemoBanner /> : null}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SocRing } from "@/components/soc-ring";
@@ -225,6 +226,16 @@ export function LiveSessionView({
 
   return (
     <div className="app-panel mx-auto max-w-lg px-5 pb-12 pt-6">
+      {/* Leaving does not stop the charge; the dashboard banner leads back. */}
+      <Link
+        href="/"
+        className="neu-sm neu-press rise mb-5 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.8125rem] font-semibold text-[var(--color-ink-soft)]"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        All chargers
+      </Link>
       <header className="rise flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">
