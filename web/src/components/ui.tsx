@@ -147,9 +147,14 @@ export function BrandBar({ siteName, right }: { siteName: string; right?: ReactN
         <LogoMark size={34} />
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-[0.9375rem] font-bold text-[var(--color-ink)]">{siteName}</span>
-          <span className="block text-[0.6875rem] font-medium text-[var(--color-ink-muted)]">
-            by Plagsini Mini
-          </span>
+          {/* Until the owner names the property, the name already is
+              "Plagsini Mini", and "Plagsini Mini by Plagsini Mini" reads
+              like a bug. */}
+          {siteName !== "Plagsini Mini" ? (
+            <span className="block text-[0.6875rem] font-medium text-[var(--color-ink-muted)]">
+              by Plagsini Mini
+            </span>
+          ) : null}
         </span>
       </Link>
       {right}
