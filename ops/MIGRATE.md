@@ -72,8 +72,18 @@ check and in the nginx vhost.
 
 ## 5. nginx and TLS
 
+`ops/nginx/mini.conf` is the live post-certbot file. The new server has no
+certificate yet, so install it without the `# managed by Certbot` lines
+(certbot puts them back in step 6):
+
 ```bash
-sudo cp ~/mini/ops/nginx/mini.conf /etc/nginx/sites-available/mini.conf
+grep -v "managed by Certbot" ~/mini/ops/nginx/mini.conf | sudo tee /etc/nginx/sites-available/mini.conf > /dev/null
+```
+
+Then add `listen 80; listen [::]:80;` inside the first `server` block, delete
+the now-empty second one, and:
+
+```bash
 sudo ln -s /etc/nginx/sites-available/mini.conf /etc/nginx/sites-enabled/mini.conf
 sudo nginx -t && sudo systemctl reload nginx
 ```
