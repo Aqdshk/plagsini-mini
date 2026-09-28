@@ -18,12 +18,12 @@ const str = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const email = normaliseEmail(str(formData, "email"));
   const password = str(formData, "password");
-  if (!email || !password) return { error: "Enter your email and password." };
+  if (!email || !password) return { error: "Enter your email or username, and password." };
 
   const [row] = await db.select().from(admins).where(eq(admins.email, email)).limit(1);
 
   // One message for both cases, so the form cannot be used to find accounts.
-  const bad = { error: "Email or password is incorrect." };
+  const bad = { error: "Username or password is incorrect." };
   if (!row || !row.active) return bad;
   if (!(await verifyPassword(password, row.passwordHash))) return bad;
 

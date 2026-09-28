@@ -76,16 +76,17 @@ export function LoginForm() {
       <label className="block">
         <span className={label}>
           <Icon d={MAIL} />
-          Email
+          Email or username
         </span>
         <span className={wrap}>
           <Icon d={MAIL} />
           <input
             className={input}
-            type="email"
+            type="text"
             name="email"
-            inputMode="email"
-            autoComplete="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder="you@example.com"
             required
           />
