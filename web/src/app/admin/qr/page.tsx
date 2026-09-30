@@ -5,6 +5,7 @@ import { listBaysForAdmin } from "@/lib/chargers";
 import { env } from "@/lib/env";
 import { getSettings } from "@/lib/settings";
 import { rm } from "@/lib/money";
+import { QrDownload } from "@/components/qr-download";
 
 /**
  * Printable QR artwork, one card per bay.
@@ -90,6 +91,13 @@ export default async function QrSheetPage() {
               <div className="mt-3 border-t border-[var(--color-line)] pt-3 font-mono text-[0.625rem] text-[var(--color-ink-muted)]">
                 {c.chargePointId}
               </div>
+              <QrDownload
+                url={c.url}
+                siteName={site.siteName}
+                chargerName={c.name}
+                chargePointId={c.chargePointId}
+                rate={rm(c.ratePerKwh)}
+              />
             </div>
           ))}
         </div>
