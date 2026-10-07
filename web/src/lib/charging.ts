@@ -5,7 +5,7 @@ import { chargeSessions, type ChargeSession } from "@/db/schema";
 import { isPlagsiniLive } from "@/lib/env";
 import { getSession, startCharging, stopCharging, PlagSiniError } from "@/lib/plagsini";
 import { type LiveSession } from "@/lib/data";
-import { canStart, getBay } from "@/lib/chargers";
+import { canStart, chargerLinks, getBay } from "@/lib/chargers";
 import { closeStaleSessions } from "@/lib/session-hygiene";
 import { priceFor } from "@/lib/money";
 
@@ -15,9 +15,8 @@ import { priceFor } from "@/lib/money";
  * Two things happen on every start and stop: PlagSini drives the charger, and
  * this database records who did it and what they owe. We write our row only
  * after PlagSini accepts, so a rejected start never leaves a phantom bill. On
- * stop we do the reverse, closing our row even if the remote call fails,
- * because a session we cannot stop remotely is still a session that ended for
- * the guest standing at the bay.
+ * stop our row is closed, and the bill worked out, only once the charger
+ * itself reports that it has stopped (see `stopAndConfirm`).
  */
 
 /**
@@ -224,32 +223,79 @@ export async function closeSession(
   return closed.length > 0;
 }
 
+/** Connector states in which energy can still be flowing. */
+const STILL_CHARGING = new Set(["charging", "suspendedev", "suspendedevse"]);
+const STOP_CONFIRM_TRIES = 5;
+const STOP_CONFIRM_WAIT_MS = 3_000;
+
+/**
+ * Whether the charger has actually left the charging state.
+ *
+ * The platform's answer to a stop request is not proof. On 2026-10-06, in the
+ * Proton app built from this one, it answered 200 "already stopped" without
+ * sending the charger anything; the app closed the session and the car went
+ * on charging for another 73 minutes. So the charger's own reported state is
+ * what counts. It takes a few seconds to change after a stop is accepted,
+ * hence the short wait.
+ *
+ * Returns true when the platform cannot be asked at all: that is "unknown",
+ * and refusing every stop during a platform blip would be worse.
+ */
+async function chargerStopped(chargerId: string): Promise<boolean> {
+  for (let i = 0; i < STOP_CONFIRM_TRIES; i++) {
+    const link = (await chargerLinks())?.get(chargerId);
+    if (!link) return true;
+    if (!STILL_CHARGING.has(link.availability)) return true;
+    await new Promise((resolve) => setTimeout(resolve, STOP_CONFIRM_WAIT_MS));
+  }
+  return false;
+}
+
+const NOT_STOPPED =
+  "The charger is still charging. Tap Stop again in a moment, or stop the charge at the charger itself.";
+
+/**
+ * Ask the platform to stop, then make sure the charger did. Returns an error
+ * to show the person, or null once the charger has stopped. Until then the
+ * session row must stay open: closing it would free the bay here and record a
+ * fraction of the energy while the car is still drawing power. The watcher
+ * closes it with the true figures whenever the charge does end.
+ */
+async function stopAndConfirm(transactionRef: string, customerId: string, chargerId: string): Promise<string | null> {
+  try {
+    const res = await stopCharging({ transactionRef, customerId });
+    // A 200 can still carry success: false, for example when the platform
+    // finds no session to stop.
+    if (res.success === false && !(await chargerStopped(chargerId))) return NOT_STOPPED;
+  } catch (e) {
+    return e instanceof PlagSiniError ? e.message : "Could not reach the charging platform. Try again.";
+  }
+  if (!(await chargerStopped(chargerId))) {
+    console.warn(`[stop] ${transactionRef}: platform accepted the stop but ${chargerId} is still charging`);
+    return NOT_STOPPED;
+  }
+  return null;
+}
+
 export async function endCharge(row: ChargeSession): Promise<{ ok: boolean; error?: string }> {
   if (row.status !== "active") return { ok: true };
 
-  let remoteError: string | undefined;
   if (isPlagsiniLive()) {
-    try {
-      await stopCharging({
-        transactionRef: row.transactionRef,
-        customerId: customerIdFor(row.id),
-      });
-    } catch (e) {
-      remoteError = e instanceof PlagSiniError ? e.message : "Stop request failed.";
-    }
+    const error = await stopAndConfirm(row.transactionRef, customerIdFor(row.id), row.chargerId);
+    if (error) return { ok: false, error };
   }
 
   const live = await readLive(row.transactionRef, row.startedAt, row.chargerId);
 
   await closeSession(row, {
-    status: remoteError ? "failed" : "completed",
+    status: "completed",
     energyKwh: live?.energyKwh ?? null,
     peakKw: live?.powerKw ?? null,
     soc: live?.soc ?? null,
-    stopReason: remoteError ?? "Stopped by guest",
+    stopReason: "Stopped by guest",
   });
 
-  return remoteError ? { ok: false, error: remoteError } : { ok: true };
+  return { ok: true };
 }
 
 /** Current telemetry for a session, or null if it cannot be read. */
