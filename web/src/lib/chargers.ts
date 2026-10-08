@@ -90,6 +90,25 @@ export async function chargerLinks(): Promise<Map<string, ChargerLink> | null> {
 }
 
 /**
+ * Who has paused a running charge, if anyone.
+ *
+ * "ev": the charger is offering power and the car is taking none
+ * (SuspendedEV). That is a full battery, a charge limit set in the car, or a
+ * car that never woke up. "evse": the charger itself is holding back
+ * (SuspendedEVSE). Null while power is flowing, or when the platform cannot
+ * be asked.
+ */
+export type ChargePause = "ev" | "evse" | null;
+
+export async function chargePause(chargePointId: string): Promise<ChargePause> {
+  const link = (await chargerLinks())?.get(chargePointId);
+  if (!link?.online) return null;
+  if (link.availability === "suspendedev") return "ev";
+  if (link.availability === "suspendedevse") return "evse";
+  return null;
+}
+
+/**
  * Whether a charge can be started on a bay right now.
  *
  * Only once the cable is in, which OCPP reports as Preparing. A remote start

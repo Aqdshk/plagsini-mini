@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { readLive } from "@/lib/charging";
+import { chargePause } from "@/lib/chargers";
 import { sessionForDevice } from "@/lib/guest";
 import { isPlagsiniLive } from "@/lib/env";
 import { LiveSessionView } from "@/components/live-session";
@@ -10,11 +11,15 @@ export default async function SessionPage({ params }: { params: Promise<{ ref: s
   if (!row) notFound();
   if (row.status !== "active") redirect(`/receipt/${encodeURIComponent(row.transactionRef)}`);
 
-  const live = await readLive(row.transactionRef, row.startedAt, row.chargerId);
+  const [live, pause] = await Promise.all([
+    readLive(row.transactionRef, row.startedAt, row.chargerId),
+    chargePause(row.chargerId),
+  ]);
 
   return (
     <LiveSessionView
       demo={!isPlagsiniLive()}
+      initialPause={pause}
       ratePerKwh={row.ratePerKwh}
       initial={
         live ?? {

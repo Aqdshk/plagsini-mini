@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { SocRing } from "@/components/soc-ring";
 import { StopChargeButton } from "@/components/charge-buttons";
 import type { LiveSession } from "@/lib/data";
+import type { ChargePause } from "@/lib/chargers";
+import { pauseNotice } from "@/lib/pause-notice";
 import { priceFor, rm } from "@/lib/money";
 
 function elapsed(startedAt: string) {
@@ -97,9 +99,12 @@ export function LiveSessionView({
   initial,
   demo,
   ratePerKwh,
+  initialPause,
 }: {
   initial: LiveSession;
   demo: boolean;
+  /** Whether the car or the charger had paused the charge when the page loaded. */
+  initialPause: ChargePause;
   /** RM per kWh agreed at start, for the running cost. */
   ratePerKwh: number;
 }) {
@@ -107,6 +112,10 @@ export function LiveSessionView({
   const [session, setSession] = useState(initial);
   const [clock, setClock] = useState(() => elapsed(initial.startedAt));
   const [stale, setStale] = useState(false);
+  // Who has paused the charge, and since when this screen has seen it paused.
+  const [pause, setPause] = useState<{ by: "ev" | "evse"; since: number } | null>(() =>
+    initialPause ? { by: initialPause, since: Date.now() } : null,
+  );
   const [age, setAge] = useState<string | null>(null);
   // When the figures on screen arrived, and the clock the running total is
   // projected against. See `liveKwh` below.
@@ -138,7 +147,7 @@ export function LiveSessionView({
           cache: "no-store",
         });
         if (!res.ok) return;
-        const data = (await res.json()) as { status: string; live: LiveSession | null };
+        const data = (await res.json()) as { status: string; live: LiveSession | null; pause?: ChargePause };
         if (cancelled) return;
 
         if (data.status !== "active") {
@@ -158,6 +167,10 @@ export function LiveSessionView({
           lastPower = next.powerKw;
           setSession(next);
           setStale(false);
+          // Keep the moment the pause was first seen while it lasts, so the
+          // notice below can wait before it speaks.
+          const by = data.pause ?? null;
+          setPause((prev) => (by ? (prev?.by === by ? prev : { by, since: Date.now() }) : null));
         } else {
           // Reachable but unreadable: keep the last known figures on screen and
           // mark them, rather than blanking to zero and alarming the reader.
@@ -206,6 +219,17 @@ export function LiveSessionView({
   // leaving the dial dead while energy was genuinely accumulating.
   const flowing = !stale && session.powerKw > 0.001;
 
+  // Running but taking no power: say what to do, rather than show a ticking
+  // clock over zeros. See lib/pause-notice.ts.
+  const notice = pauseNotice({
+    pausedBy: pause?.by ?? null,
+    pausedForMs: pause ? now - pause.since : 0,
+    sessionAgeMs: now - new Date(session.startedAt).getTime(),
+    energyKwh: base.kwh,
+    flowing,
+    stale,
+  });
+
   /**
    * Energy, and so the bill, counting up every second.
    *
@@ -222,7 +246,7 @@ export function LiveSessionView({
   const en = energy(liveKwh);
   const liveCost = priceFor(liveKwh, ratePerKwh);
 
-  const status = stale ? "Reconnecting" : flowing ? "Charging" : "Connected, idle";
+  const status = stale ? "Reconnecting" : flowing ? "Charging" : pause ? "Paused" : "Connected, idle";
 
   return (
     <div className="app-panel mx-auto max-w-lg px-5 pb-12 pt-6">
@@ -337,6 +361,13 @@ export function LiveSessionView({
       <p className="rise mt-2 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
         Voltage <span className="tnum font-mono font-semibold text-[var(--color-ink-soft)]">{dash(session.voltageV)} V</span>
       </p>
+
+      {notice ? (
+        <div role="status" className="neu-inset-sm rise mt-4 rounded-[14px] px-4 py-3.5">
+          <div className="text-[0.875rem] font-bold text-[var(--color-pending-ink)]">{notice.title}</div>
+          <p className="mt-1 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">{notice.body}</p>
+        </div>
+      ) : null}
 
       {stale ? (
         <p className="neu-inset-sm rise mt-4 rounded-[14px] px-4 py-2.5 text-center text-[0.75rem] text-[var(--color-pending-ink)]">
