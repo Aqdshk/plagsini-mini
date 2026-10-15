@@ -5,6 +5,8 @@ import { chargeSessions } from "@/db/schema";
 import { isPlagsiniLive } from "@/lib/env";
 import { getSession } from "@/lib/plagsini";
 import { closeSession, isOurSession, readLive } from "@/lib/charging";
+import { chargerLinks } from "@/lib/chargers";
+import { STILL_CHARGING, hasEnded } from "@/lib/session-end";
 
 /**
  * Noticing that a charge has ended, without anyone watching.
@@ -37,14 +39,20 @@ type Finished = {
 };
 
 /**
+ * When each session was first seen closed without a StopTransaction, by
+ * transaction ref. In memory: a restart only makes the wait start again.
+ */
+const closedSince = new Map<string, number>();
+
+/**
  * Ask the platform whether one session is over.
  *
  * PlagSini moves a session through active -> stopping -> completed, and sets
  * stop_time when the charger reports the transaction closed. A status we have
- * not seen before must never be read as "finished", but a stop_time is
- * unambiguous whatever the status string says.
+ * not seen before must never be read as "finished", and a stop_time without
+ * "completed" is believed only as far as lib/session-end.ts allows.
  */
-async function checkRemote(transactionRef: string, startedAt: Date): Promise<Finished | null> {
+async function checkRemote(transactionRef: string, startedAt: Date, chargerId: string): Promise<Finished | null> {
   try {
     const res = await getSession(transactionRef);
     const t = res.transaction as Record<string, unknown>;
@@ -62,10 +70,30 @@ async function checkRemote(transactionRef: string, startedAt: Date): Promise<Fin
     }
 
     const status = typeof s.status === "string" ? s.status.toLowerCase() : null;
+    // A stop_time without "completed" is a guess (see lib/session-end.ts):
+    // time how long it has lasted and ask the charger before believing it.
+    const guessed = Boolean(s.stop_time) && status !== "completed";
+    const now = Date.now();
+    const since = guessed ? (closedSince.get(transactionRef) ?? now) : null;
+    if (since === null) closedSince.delete(transactionRef);
+    else closedSince.set(transactionRef, since);
+    const link = guessed ? (await chargerLinks())?.get(chargerId) : undefined;
+    const finished = hasEnded({
+      status,
+      hasStopTime: Boolean(s.stop_time),
+      closedForMs: since === null ? 0 : now - since,
+      chargerCharging: link ? Boolean(link.online && STILL_CHARGING.has(link.availability)) : null,
+    });
+    if (finished) closedSince.delete(transactionRef);
+    else if (guessed) {
+      console.warn(
+        `[watcher] ${transactionRef}: platform shows it ${status ?? "closed"} without a stop from the charger; waiting before believing it`,
+      );
+    }
     const num = (v: unknown) => (typeof v === "number" ? v : null);
 
     return {
-      finished: status === "completed" || Boolean(s.stop_time),
+      finished,
       energyKwh: num(s.energy_consumed_kwh),
       soc: num(s.soc),
       peakKw: num(s.peak_power_kw) ?? num(s.power_kw),
@@ -119,7 +147,7 @@ export async function sweepOnce(): Promise<number> {
     try {
       result = demo
         ? await checkSimulated(row.transactionRef, row.startedAt, row.chargerId)
-        : await checkRemote(row.transactionRef, row.startedAt);
+        : await checkRemote(row.transactionRef, row.startedAt, row.chargerId);
     } catch (err) {
       console.error(`[watcher] check failed for ${row.transactionRef}:`, err);
       continue;
