@@ -99,7 +99,7 @@ export function StartChargeForm({
       />
 
       <label className="neu-inset flex cursor-pointer items-start gap-3 rounded-[18px] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
-        <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#10b981]" />
+        <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#7fb532]" />
         <span>
           I will pay <strong className="text-[var(--color-ink)]">{rm(ratePerKwh)} per kWh</strong> after charging, using the payment
           details shown when I finish.

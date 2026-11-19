@@ -55,13 +55,13 @@ export function Button({
 }
 
 const STATUS_TONE: Record<ChargerStatus, { ink: string; dot: string }> = {
-  available: { ink: "text-[var(--color-charging-ink)]", dot: "bg-[#10b981]" },
+  available: { ink: "text-[var(--color-charging-ink)]", dot: "bg-[#7fb532]" },
   preparing: { ink: "text-[var(--color-volt-deep)]", dot: "bg-[var(--color-volt)] live-dot" },
   charging: { ink: "text-[var(--color-idle-ink)]", dot: "bg-[#3b82f6] live-dot" },
   suspended: { ink: "text-[var(--color-pending-ink)]", dot: "bg-[#d97706]" },
   finishing: { ink: "text-[var(--color-idle-ink)]", dot: "bg-[#64748b]" },
   reserved: { ink: "text-[var(--color-idle-ink)]", dot: "bg-[#64748b]" },
-  offline: { ink: "text-[var(--color-ink-muted)]", dot: "bg-[#94a3b8]" },
+  offline: { ink: "text-[var(--color-ink-muted)]", dot: "bg-[#a8a4a5]" },
   fault: { ink: "text-[var(--color-fault-ink)]", dot: "bg-[#ef4444]" },
 };
 

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -153,6 +154,13 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
       {/* How to charge, as a timeline. The last step, paying, is set apart in
           amber so nobody reaches the bill surprised. */}
       <Card index={2} className="mt-7 px-5 py-6">
+        <Image
+          src="/brand/art-plug.webp"
+          alt=""
+          width={1080}
+          height={540}
+          className="-mt-2 mb-3 h-auto w-full"
+        />
         <SectionLabel>How to charge</SectionLabel>
         <ol className="mt-4">
           {STEPS.map((s, i) => (

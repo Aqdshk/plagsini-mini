@@ -133,7 +133,7 @@ export function LiveStartForm({
         aria-live="polite"
       >
         <span
-          className={`h-2 w-2 shrink-0 rounded-full ${startable ? "live-dot bg-[#10b981]" : "bg-[#94a3b8]"}`}
+          className={`h-2 w-2 shrink-0 rounded-full ${startable ? "live-dot bg-[#7fb532]" : "bg-[#a8a4a5]"}`}
         />
         {hint}
       </p>

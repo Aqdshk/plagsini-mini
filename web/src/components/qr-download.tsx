@@ -24,9 +24,9 @@ type Props = {
   rate: string;
 };
 
-const INK = "#1e293b";
+const INK = "#201d1e";
 const MUTED = "#64748b";
-const ACCENT = "#047857";
+const ACCENT = "#4a7a14";
 
 function fileSafe(s: string) {
   return s.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "charger";

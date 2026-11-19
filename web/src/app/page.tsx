@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { deviceSessions } from "@/lib/guest";
 import { canStart, listBays } from "@/lib/chargers";
@@ -22,27 +23,6 @@ const PAY: Record<string, { label: string; cls: string }> = {
   waived: { label: "No charge", cls: "text-[var(--color-idle-ink)]" },
 };
 
-/** A phone framing a QR code: what the guest is about to do. */
-function ScanArt() {
-  return (
-    <svg viewBox="0 0 120 120" className="h-16 w-16" aria-hidden>
-      <rect x="30" y="8" width="60" height="104" rx="12" fill="var(--color-ink)" />
-      <rect x="35" y="18" width="50" height="84" rx="6" fill="#ffffff" />
-      <g fill="var(--color-ink)">
-        <rect x="44" y="34" width="12" height="12" rx="2" />
-        <rect x="64" y="34" width="12" height="12" rx="2" />
-        <rect x="44" y="54" width="12" height="12" rx="2" />
-        <rect x="66" y="56" width="4" height="4" />
-        <rect x="72" y="62" width="4" height="4" />
-        <rect x="64" y="64" width="4" height="4" />
-      </g>
-      <rect x="38" y="48" width="44" height="3" rx="1.5" fill="var(--color-volt)" className="live-dot" />
-      <circle cx="98" cy="22" r="10" fill="var(--color-volt)" />
-      <path d="M99 16l-4 6h3l-1 5 4-6h-3l1-5Z" fill="#ffffff" />
-    </svg>
-  );
-}
-
 export default async function HomePage() {
   const [site, sessions, bays] = await Promise.all([getSettings(), deviceSessions(), listBays()]);
 
@@ -58,6 +38,32 @@ export default async function HomePage() {
     <main className="app-panel mx-auto max-w-lg px-5 pb-14 pt-6">
       <BrandBar siteName={site.siteName} />
 
+      {/* The welcome: what this place is for, in the PlagSini lime. */}
+      <section className="neu-lg rise relative mt-6 overflow-hidden rounded-[32px]">
+        <div className="bg-[radial-gradient(ellipse_at_60%_55%,var(--color-volt-soft),transparent_70%)] px-3 pt-4">
+          <Image
+            src="/brand/art-start.webp"
+            alt=""
+            width={1080}
+            height={540}
+            priority
+            className="h-auto w-full"
+          />
+        </div>
+        <div className="px-6 pb-6 pt-1">
+          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[var(--color-volt-deep)]">
+            EV charging by PlagSini
+          </p>
+          <h1 className="mt-1 text-[1.75rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-[var(--color-ink)]">
+            Plug in, scan,{" "}
+            <span className="rounded-[10px] bg-[var(--color-volt)] px-2 text-[var(--color-ink)]">charge.</span>
+          </h1>
+          <p className="mt-2 text-[0.875rem] leading-[1.5] text-[var(--color-ink-soft)]">
+            Pick a free charger below, or scan the QR sticker on it.
+          </p>
+        </div>
+      </section>
+
       {running ? (
         <Link
           href={`/session/${encodeURIComponent(running.transactionRef)}`}
@@ -65,8 +71,8 @@ export default async function HomePage() {
           style={{ "--index": 1 } as React.CSSProperties}
         >
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white/85">
-              <span className="live-dot h-2 w-2 rounded-full bg-white" />
+            <div className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.12em] opacity-80">
+              <span className="live-dot h-2 w-2 rounded-full bg-[var(--color-ink)]" />
               Charging now
             </div>
             <div className="truncate text-[1.0625rem] font-bold">{running.chargerName ?? running.chargerId}</div>
@@ -114,11 +120,15 @@ export default async function HomePage() {
       </section>
 
       {/* How to start, kept small: the list above is now the main thing. */}
-      <section className="neu-inset rise mt-8 flex items-center gap-4 rounded-[26px] px-5 py-4">
-        <div className="shrink-0">
-          <ScanArt />
-        </div>
-        <div>
+      <section className="neu-inset rise mt-8 rounded-[26px] px-5 pb-5 pt-3 text-center">
+        <Image
+          src="/brand/art-scan.webp"
+          alt=""
+          width={1080}
+          height={720}
+          className="mx-auto h-auto w-full max-w-[260px]"
+        />
+        <div className="mt-1">
           <div className="text-[0.9375rem] font-bold text-[var(--color-ink)]">At the charger?</div>
           <p className="mt-0.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
             Scan its QR sticker with your camera, or tap it in the list. Charge, then pay after.

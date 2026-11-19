@@ -29,13 +29,13 @@ export const metadata: Metadata = {
   // iOS ignores the manifest's icons array and reads this instead. The ?v=
   // query makes browsers and installed apps fetch a changed icon.
   icons: {
-    icon: "/icons/icon-192.png?v=2",
-    apple: "/icons/apple-touch-icon.png?v=2",
+    icon: "/icons/icon-192.png?v=3",
+    apple: "/icons/apple-touch-icon.png?v=3",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#e4e9f0",
+  themeColor: "#eceeea",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

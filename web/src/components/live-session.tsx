@@ -280,7 +280,7 @@ export function LiveSessionView({
         >
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              stale ? "bg-[#d97706]" : flowing ? "live-dot bg-[#10b981]" : "bg-[#94a3b8]"
+              stale ? "bg-[#d97706]" : flowing ? "live-dot bg-[#7fb532]" : "bg-[#a8a4a5]"
             }`}
           />
           {status}

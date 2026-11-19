@@ -16,24 +16,24 @@
    raised, so it can be found at a glance.
    ------------------------------------------------------------------------ */
 @theme {
-  --color-canvas: #e4e9f0;
-  --color-surface: #e4e9f0;
-  --color-surface-sunken: #e4e9f0;
-  --color-line: rgba(148, 163, 184, 0.35);
+  --color-canvas: #eceeea;
+  --color-surface: #eceeea;
+  --color-surface-sunken: #eceeea;
+  --color-line: rgba(110, 106, 107, 0.25);
 
   /* The two lights. Tuned together: the dark one is the background pulled
      towards slate, the light one is near white. */
   --color-neu-light: #ffffff;
-  --color-neu-dark: #b8c2d1;
+  --color-neu-dark: #c5c9c0;
 
-  --color-ink: #1e293b;
-  --color-ink-soft: #334155;
-  --color-ink-muted: #64748b;
+  --color-ink: #201d1e;
+  --color-ink-soft: #3d393a;
+  --color-ink-muted: #6e6a6b;
 
   /* Status: coloured ink on a barely tinted ground, so a status reads as a
      colour without breaking the one-material look. */
-  --color-charging: #dcefe6;
-  --color-charging-ink: #047857;
+  --color-charging: #e2efcd;
+  --color-charging-ink: #3f6b12;
   --color-idle: #dde6f2;
   --color-idle-ink: #1d4ed8;
   --color-fault: #f2dfe2;
@@ -41,13 +41,15 @@
   --color-pending: #efe8d6;
   --color-pending-ink: #92400e;
 
-  /* The accent. Emerald: energy, and close to PlagSini's own green. */
-  --color-volt: #10b981;
-  --color-volt-deep: #047857;
-  --color-volt-soft: #d5ede3;
+  /* The accent: the lime and charcoal of the PlagSini badge. Lime is too light
+     for white text, so anything filled with it carries charcoal ink, and
+     green text on the light ground uses the deep shade. */
+  --color-volt: #8ec640;
+  --color-volt-deep: #4a7a14;
+  --color-volt-soft: #e2efcd;
 
-  --color-night: #1e293b;
-  --color-night-soft: #334155;
+  --color-night: #201d1e;
+  --color-night-soft: #3d393a;
 
   --font-sans: var(--font-jakarta), "Segoe UI", "Helvetica Neue", sans-serif;
   --font-mono: var(--font-jbmono), "SF Mono", Consolas, monospace;
@@ -89,7 +91,7 @@
     box-shadow:
       inset 6px 6px 12px var(--color-neu-dark),
       inset -6px -6px 12px var(--color-neu-light),
-      0 0 0 2px rgba(16, 185, 129, 0.55);
+      0 0 0 2px rgba(142, 198, 64, 0.7);
   }
 }
 @utility neu-inset-sm {
@@ -113,16 +115,16 @@
 /* The accent-filled action: the same soft lift, plus a glow of its own
    colour, so it reads as lit rather than moulded. */
 @utility neu-accent {
-  background: linear-gradient(145deg, #13c98d, #0ea673);
-  color: #ffffff;
+  background: linear-gradient(145deg, #a2d655, #7fb532);
+  color: #201d1e;
   box-shadow:
     6px 6px 14px var(--color-neu-dark),
     -6px -6px 14px var(--color-neu-light),
-    0 8px 18px -8px rgba(16, 185, 129, 0.7);
+    0 8px 18px -8px rgba(127, 181, 50, 0.75);
   &:active:not(:disabled) {
     box-shadow:
-      inset 4px 4px 9px rgba(4, 120, 87, 0.6),
-      inset -4px -4px 9px rgba(52, 211, 153, 0.5);
+      inset 4px 4px 9px rgba(74, 122, 20, 0.55),
+      inset -4px -4px 9px rgba(190, 230, 120, 0.5);
   }
 }
 
@@ -243,9 +245,9 @@ body {
 /* The start button breathes once the cable is in, so the one thing to do
    next is the one thing moving. */
 @keyframes ready-ring {
-  0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
-  70%  { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0%   { box-shadow: 0 0 0 0 rgba(142, 198, 64, 0.5); }
+  70%  { box-shadow: 0 0 0 14px rgba(142, 198, 64, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(142, 198, 64, 0); }
 }
 .ready-ring {
   animation: ready-ring 2s ease-out infinite;
