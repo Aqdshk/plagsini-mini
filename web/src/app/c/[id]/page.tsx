@@ -12,7 +12,6 @@ import { isPlagsiniLive } from "@/lib/env";
 import { InstallPrompt } from "@/components/install-prompt";
 import { LiveStartForm, LiveStatusBadge } from "@/components/live-bay";
 import { ResumeChargeForm } from "@/components/charge-buttons";
-import { CarCharging } from "@/components/art";
 import { DemoBanner } from "@/components/demo-banner";
 import { BrandBar, Card, SectionLabel } from "@/components/ui";
 
@@ -122,7 +121,11 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
           <p className="mt-1 text-[0.875rem] text-[var(--color-ink-soft)]">{charger.location}</p>
         ) : null}
 
-        <div className="mt-5 flex items-end justify-between gap-3">
+        <div className="-mx-2 mt-3 rounded-[24px] bg-[radial-gradient(ellipse_at_55%_60%,var(--color-volt-soft),transparent_70%)]">
+          <Image src="/brand/art-plug.webp" alt="" width={1080} height={540} priority className="h-auto w-full" />
+        </div>
+
+        <div className="mt-3 flex items-end justify-between gap-3">
           <div className="neu-inset shrink-0 rounded-[22px] px-4 py-3">
             <div className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
               Price
@@ -134,7 +137,6 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
               <span className="text-[0.8125rem] font-semibold text-[var(--color-ink-muted)]">/kWh</span>
             </div>
           </div>
-          <CarCharging className="min-w-0 max-w-[150px] flex-1" />
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -154,13 +156,6 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
       {/* How to charge, as a timeline. The last step, paying, is set apart in
           amber so nobody reaches the bill surprised. */}
       <Card index={2} className="mt-7 px-5 py-6">
-        <Image
-          src="/brand/art-plug.webp"
-          alt=""
-          width={1080}
-          height={540}
-          className="-mt-2 mb-3 h-auto w-full"
-        />
         <SectionLabel>How to charge</SectionLabel>
         <ol className="mt-4">
           {STEPS.map((s, i) => (
