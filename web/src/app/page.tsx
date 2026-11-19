@@ -6,6 +6,7 @@ import { ChargerCard } from "@/components/charger-card";
 import { getSettings } from "@/lib/settings";
 import { billRef, myt, rm } from "@/lib/money";
 import { BrandBar, SectionLabel } from "@/components/ui";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 /**
  * Home: the dashboard.
@@ -81,7 +82,7 @@ export default async function HomePage() {
         </Link>
       ) : null}
 
-      {owed > 0 ? (
+      {PAYMENT_ENABLED && owed > 0 ? (
         <Link
           href={`/receipt/${encodeURIComponent(unpaid[0].transactionRef)}`}
           className="neu rise mt-7 flex items-center justify-between gap-3 rounded-[24px] px-5 py-4"
@@ -131,7 +132,7 @@ export default async function HomePage() {
         <div className="mt-1">
           <div className="text-[0.9375rem] font-bold text-[var(--color-ink)]">At the charger?</div>
           <p className="mt-0.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
-            Scan its QR sticker with your camera, or tap it in the list. Charge, then pay after.
+            Scan its QR sticker with your camera, or tap it in the list.{PAYMENT_ENABLED ? " Charge, then pay after." : null}
           </p>
         </div>
       </section>
@@ -165,7 +166,9 @@ export default async function HomePage() {
                     <span className="tnum font-mono text-[0.9375rem] font-semibold text-[var(--color-ink)]">
                       {s.amount === null ? "—" : rm(s.amount)}
                     </span>
-                    <span className={`neu-inset-sm rounded-full px-2.5 py-0.5 text-[0.625rem] font-bold ${pay.cls}`}>{pay.label}</span>
+                    {PAYMENT_ENABLED ? (
+                      <span className={`neu-inset-sm rounded-full px-2.5 py-0.5 text-[0.625rem] font-bold ${pay.cls}`}>{pay.label}</span>
+                    ) : null}
                   </div>
                 </Link>
               );

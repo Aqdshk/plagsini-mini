@@ -9,6 +9,7 @@ import type { LiveSession } from "@/lib/data";
 import type { ChargePause } from "@/lib/chargers";
 import { pauseNotice } from "@/lib/pause-notice";
 import { priceFor, rm } from "@/lib/money";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 function elapsed(startedAt: string) {
   const ms = Date.now() - new Date(startedAt).getTime();
@@ -378,8 +379,8 @@ export function LiveSessionView({
       <div className="rise mt-8" style={{ "--index": 3 } as React.CSSProperties}>
         <StopChargeButton transactionRef={session.transactionRef} />
         <p className="mt-3 text-center text-[0.75rem] leading-[1.5] text-[var(--color-ink-muted)]">
-          The cable unlocks a few seconds after the charger confirms. You will see the total and
-          how to pay straight after.
+          The cable unlocks a few seconds after the charger confirms.
+          {PAYMENT_ENABLED ? " You will see the total and how to pay straight after." : " You will see the total straight after."}
         </p>
       </div>
     </div>

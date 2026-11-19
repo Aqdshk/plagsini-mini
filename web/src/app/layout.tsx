@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Plagsini Mini",
-  description: "Scan, charge, pay after. EV charging at private properties.",
+  description: "Scan and charge. EV charging at private properties.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

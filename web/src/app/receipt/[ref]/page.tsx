@@ -7,6 +7,7 @@ import { billRef, duration, myt, rm } from "@/lib/money";
 import { ClaimPaidButton } from "@/components/charge-buttons";
 import { SaveQrButton } from "@/components/save-qr";
 import { BrandBar, Card } from "@/components/ui";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 /**
  * The bill, shown the moment a charge ends.
@@ -17,13 +18,6 @@ import { BrandBar, Card } from "@/components/ui";
  * into the transfer so the owner can match it. Payment is confirmed by the
  * owner, never by this page; "I have paid" only tells the owner to check.
  */
-
-/**
- * Payment collection is switched off for now (Aqid, 2026-11-19): no pay pill,
- * no DuitNow QR, no "I have paid", and the total reads as an estimate. Set
- * back to true to restore the full pay flow; nothing else needs to change.
- */
-const PAYMENT_ENABLED = false;
 
 const PAY_PILL: Record<string, { label: string; cls: string }> = {
   unpaid: { label: "Unpaid", cls: "text-[var(--color-pending-ink)]" },

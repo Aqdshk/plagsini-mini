@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { chargeSessions } from "@/db/schema";
 import { beginCharge, endCharge } from "@/lib/charging";
 import { ensureDeviceHash, normalisePhone, normalisePlate, reclaim, sessionForDevice } from "@/lib/guest";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 export type ChargeState = { error?: string } | null;
 
@@ -31,7 +32,7 @@ export async function startChargeAction(
 
   if (!name) return { error: "Please enter your name." };
   if (!phone) return { error: "Please enter a valid phone number." };
-  if (!agreed) return { error: "Please confirm you will pay after charging." };
+  if (PAYMENT_ENABLED && !agreed) return { error: "Please confirm you will pay after charging." };
 
   const deviceHash = await ensureDeviceHash();
   const result = await beginCharge({

@@ -11,6 +11,7 @@ import {
 } from "@/app/actions/charging";
 import { Button, Field } from "@/components/ui";
 import { rm } from "@/lib/money";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 function Pending({
   idle,
@@ -98,6 +99,7 @@ export function StartChargeForm({
         defaultValue={defaults?.plate}
       />
 
+      {PAYMENT_ENABLED ? (
       <label className="neu-inset flex cursor-pointer items-start gap-3 rounded-[18px] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
         <input type="checkbox" name="agree" required className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#7fb532]" />
         <span>
@@ -105,6 +107,7 @@ export function StartChargeForm({
           details shown when I finish.
         </span>
       </label>
+      ) : null}
 
       <Pending
         idle={disabled ? (disabledLabel ?? "Unavailable") : "Start charging"}

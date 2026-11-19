@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import QRCode from "qrcode";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 /**
  * Download a charger's QR as a print-ready PNG.
@@ -117,9 +118,11 @@ async function drawSticker(p: Props): Promise<HTMLCanvasElement> {
   fitText(ctx, `${p.rate} / kWh`, 800, 96, W - 160);
   ctx.fillText(`${p.rate} / kWh`, W / 2, 1375);
 
-  ctx.fillStyle = MUTED;
-  fitText(ctx, "Pay after charging by DuitNow QR", 600, 42, W - 160);
-  ctx.fillText("Pay after charging by DuitNow QR", W / 2, 1450);
+  if (PAYMENT_ENABLED) {
+    ctx.fillStyle = MUTED;
+    fitText(ctx, "Pay after charging by DuitNow QR", 600, 42, W - 160);
+    ctx.fillText("Pay after charging by DuitNow QR", W / 2, 1450);
+  }
 
   // The id, for whoever services the charger.
   ctx.fillStyle = "#94a3b8";

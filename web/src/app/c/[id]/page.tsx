@@ -14,6 +14,7 @@ import { LiveStartForm, LiveStatusBadge } from "@/components/live-bay";
 import { ResumeChargeForm } from "@/components/charge-buttons";
 import { DemoBanner } from "@/components/demo-banner";
 import { BrandBar, Card, SectionLabel } from "@/components/ui";
+import { PAYMENT_ENABLED } from "@/lib/payment";
 
 /**
  * QR landing, and the first screen every guest sees.
@@ -93,6 +94,8 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
   const reclaimable = recent && recent.deviceTokenHash !== device ? recent : null;
   const initial = { status: charger.status, startable: canStart(charger.status) };
 
+  const steps = PAYMENT_ENABLED ? STEPS : STEPS.filter((s) => !s.pay);
+
   return (
     <main className="app-panel mx-auto max-w-lg px-5 pb-16 pt-6">
       <Link
@@ -140,7 +143,7 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {[charger.connectorType !== "—" ? charger.connectorType : null, charger.maxPowerKw ? `Up to ${charger.maxPowerKw} kW` : null, "Pay after charging"]
+          {[charger.connectorType !== "—" ? charger.connectorType : null, charger.maxPowerKw ? `Up to ${charger.maxPowerKw} kW` : null, PAYMENT_ENABLED ? "Pay after charging" : null]
             .filter(Boolean)
             .map((chip) => (
               <span
@@ -158,9 +161,9 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
       <Card index={2} className="mt-7 px-5 py-6">
         <SectionLabel>How to charge</SectionLabel>
         <ol className="mt-4">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <li key={s.title} className="relative flex gap-4 pb-5 last:pb-0">
-              {i < STEPS.length - 1 ? (
+              {i < steps.length - 1 ? (
                 <span aria-hidden className="neu-inset-sm absolute left-[18px] top-12 bottom-1 w-[4px] rounded-full" />
               ) : null}
               <span
