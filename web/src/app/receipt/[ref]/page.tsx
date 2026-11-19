@@ -18,6 +18,13 @@ import { BrandBar, Card } from "@/components/ui";
  * owner, never by this page; "I have paid" only tells the owner to check.
  */
 
+/**
+ * Payment collection is switched off for now (Aqid, 2026-11-19): no pay pill,
+ * no DuitNow QR, no "I have paid", and the total reads as an estimate. Set
+ * back to true to restore the full pay flow; nothing else needs to change.
+ */
+const PAYMENT_ENABLED = false;
+
 const PAY_PILL: Record<string, { label: string; cls: string }> = {
   unpaid: { label: "Unpaid", cls: "text-[var(--color-pending-ink)]" },
   paid: { label: "Paid", cls: "text-[var(--color-charging-ink)]" },
@@ -53,7 +60,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
       <BrandBar
         siteName={site.siteName}
         right={
-          <span className={`neu-sm rounded-full px-3.5 py-1.5 text-[0.75rem] font-bold ${pill.cls}`}>{pill.label}</span>
+          PAYMENT_ENABLED ? (
+            <span className={`neu-sm rounded-full px-3.5 py-1.5 text-[0.75rem] font-bold ${pill.cls}`}>{pill.label}</span>
+          ) : undefined
         }
       />
 
@@ -76,7 +85,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
           </p>
 
           <div className="mt-5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
-            {unpaid ? "Total to pay" : "Total"}
+            {!PAYMENT_ENABLED ? "Estimated price" : unpaid ? "Total to pay" : "Total"}
           </div>
           <div className="neu-inset mx-auto mt-3 inline-block rounded-[24px] px-6 py-4">
             <div className="tnum font-mono text-[2.75rem] font-bold leading-none tracking-[-0.03em] text-[var(--color-volt-deep)]">
@@ -102,7 +111,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ ref: s
         </div>
       </section>
 
-      {unpaid ? (
+      {!PAYMENT_ENABLED ? null : unpaid ? (
         <>
           <Card index={2} className="mt-8 px-6 py-7 text-center">
             <h2 className="text-[1.125rem] font-extrabold text-[var(--color-ink)]">Please pay now</h2>
