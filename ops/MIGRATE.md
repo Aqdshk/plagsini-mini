@@ -90,12 +90,17 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 6. Flip DNS, then certificate
 
-Change the `mini` A record in the plagsini.com zone to the new IP. Once it
-resolves there:
+Change both the `home` and `mini` A records in the plagsini.com zone to the
+new IP (DNS only, not proxied). The app is served at home.plagsini.com;
+mini.plagsini.com only redirects there, for the QR stickers and installed apps
+that still use it. Once both resolve there:
 
 ```bash
-sudo certbot --nginx -d mini.plagsini.com
+sudo certbot certonly --nginx -d home.plagsini.com
+sudo certbot certonly --nginx -d mini.plagsini.com
 ```
+
+then install `ops/nginx/mini.conf` as is.
 
 If the domain changes, set `APP_BASE_URL` in `.env` and redeploy, then
 reprint the QR stickers from Admin → QR codes: they encode the full URL.
