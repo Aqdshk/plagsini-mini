@@ -225,10 +225,9 @@ export function SocRing({
               r={R}
               fill="none"
               stroke="var(--color-volt)"
-              strokeWidth={STROKE - 6}
+              strokeWidth={STROKE - 2}
               strokeLinecap="round"
               strokeDasharray={`${round(CIRCUMFERENCE * 0.16)} ${round(CIRCUMFERENCE)}`}
-              opacity={idle ? 0.4 : 1}
             />
           </g>
         ) : null}
@@ -257,7 +256,7 @@ export function SocRing({
                 cy={C}
                 r={R}
                 fill="none"
-                stroke="#d1fae5"
+                stroke="#f1f8e4"
                 strokeWidth={STROKE - 8}
                 strokeLinecap="round"
                 strokeDasharray={`${round(sweepLen)} ${CIRCUMFERENCE}`}
