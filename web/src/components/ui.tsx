@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { ChargerStatus } from "@/lib/data";
@@ -119,17 +120,17 @@ export function SectionLabel({ children, className = "" }: { children: ReactNode
   );
 }
 
-/** The lightning mark, a raised disc with the bolt in the accent. */
+/** The PlagSini hexagon badge, sized by height (the badge is taller than wide). */
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
-    <span
-      className="neu-sm inline-flex shrink-0 items-center justify-center rounded-full"
-      style={{ width: size, height: size }}
-    >
-      <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" aria-hidden>
-        <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" fill="var(--color-volt)" />
-      </svg>
-    </span>
+    <Image
+      src="/brand/plagsini-logo.png"
+      alt="PlagSini"
+      width={Math.round(size * (632 / 729))}
+      height={size}
+      priority
+      className="shrink-0"
+    />
   );
 }
 

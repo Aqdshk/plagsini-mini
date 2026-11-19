@@ -26,10 +26,11 @@ export const metadata: Metadata = {
     title: "Plagsini Mini",
     statusBarStyle: "default",
   },
-  // iOS ignores the manifest's icons array and reads this instead.
+  // iOS ignores the manifest's icons array and reads this instead. The ?v=
+  // query makes browsers and installed apps fetch a changed icon.
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: "/icons/icon-192.png?v=2",
+    apple: "/icons/apple-touch-icon.png?v=2",
   },
 };
 
