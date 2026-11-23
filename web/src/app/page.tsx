@@ -1,6 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { deviceSessions } from "@/lib/guest";
+import { activeForUser, userSessionList } from "@/lib/history";
+import { hasOwnerMap } from "@/lib/home";
+import { myChargers } from "@/lib/membership";
+import { getCurrentUser } from "@/lib/users";
+import { TabBar } from "@/components/tab-bar";
 import { canStart, listBays } from "@/lib/chargers";
 import { ChargerCard } from "@/components/charger-card";
 import { getSettings } from "@/lib/settings";
@@ -25,19 +30,42 @@ const PAY: Record<string, { label: string; cls: string }> = {
 };
 
 export default async function HomePage() {
-  const [site, sessions, bays] = await Promise.all([getSettings(), deviceSessions(), listBays()]);
+  const user = await getCurrentUser();
+  const [site, sessions, allBays, mine, owned] = await Promise.all([
+    getSettings(),
+    user ? userSessionList(user.id, 20) : deviceSessions(),
+    listBays(),
+    user ? myChargers(user.id) : [],
+    hasOwnerMap(),
+  ]);
+  const mineIds = new Set(mine.map((b) => b.id));
+  // A private charger is listed only to the people paired to it.
+  const bays = allBays.filter((b) => !mineIds.has(b.id) && (!owned.has(b.id) || b.guestCharging));
 
   // A running charge gets a banner rather than a redirect: the guest may have
   // come here on purpose, to look at the other chargers.
-  const running = sessions.find((s) => s.status === "active");
+  const running = sessions.find((s) => s.status === "active") ?? (user ? await activeForUser(user.id) : null);
   const free = bays.filter((b) => canStart(b.status) || b.status === "available").length;
 
   const unpaid = sessions.filter((s) => s.paymentStatus === "unpaid" && s.amount !== null);
   const owed = unpaid.reduce((n, s) => n + (s.amount ?? 0), 0);
 
   return (
-    <main className="app-panel mx-auto max-w-lg px-5 pb-14 pt-6">
-      <BrandBar siteName={site.siteName} />
+    <main className="app-panel mx-auto max-w-lg px-5 pt-6">
+      <BrandBar
+        siteName={site.siteName}
+        right={
+          user ? (
+            <Link href="/account" className="neu-sm neu-press max-w-[9rem] truncate rounded-full px-4 py-2 text-[0.8125rem] font-bold text-[var(--color-ink)]">
+              {user.username}
+            </Link>
+          ) : (
+            <Link href="/login" className="neu-sm neu-press shrink-0 rounded-full px-4 py-2 text-[0.8125rem] font-bold text-[var(--color-volt-deep)]">
+              Sign in
+            </Link>
+          )
+        }
+      />
 
       {/* The welcome: what this place is for, in the PlagSini lime. */}
       <section className="neu-lg rise relative mt-6 overflow-hidden rounded-[32px]">
@@ -98,9 +126,20 @@ export default async function HomePage() {
         </Link>
       ) : null}
 
+      {mine.length > 0 ? (
+        <section className="mt-9">
+          <SectionLabel className="px-1">Your chargers</SectionLabel>
+          <div className="mt-4 space-y-4">
+            {mine.map((b, i) => (
+              <ChargerCard key={b.id} bay={b} index={i + 2} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className="mt-9">
         <div className="flex items-end justify-between px-1">
-          <SectionLabel>Chargers</SectionLabel>
+          <SectionLabel>{mine.length > 0 ? "Other chargers" : "Chargers"}</SectionLabel>
           {bays.length > 0 ? (
             <span className="text-[0.75rem] font-semibold text-[var(--color-ink-muted)]">
               {free} of {bays.length} free
@@ -109,7 +148,7 @@ export default async function HomePage() {
         </div>
         {bays.length === 0 ? (
           <div className="neu-inset mt-4 rounded-[24px] px-5 py-8 text-center text-[0.875rem] text-[var(--color-ink-muted)]">
-            No chargers yet.
+            {mine.length > 0 ? "No other chargers." : "No chargers yet."}
           </div>
         ) : (
           <div className="mt-4 space-y-4">
@@ -178,9 +217,11 @@ export default async function HomePage() {
       ) : null}
 
       <p className="mt-10 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
-        <Link href="/login" className="underline underline-offset-4">Owner login</Link>
+        <Link href="/admin/login" className="underline underline-offset-4">Admin login</Link>
         {" · "}Powered by <span className="font-bold text-[var(--color-ink-soft)]">PlagSini</span>
       </p>
+
+      <TabBar active="charge" />
     </main>
   );
 }

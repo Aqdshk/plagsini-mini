@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the QR is a data URL from the database */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { sessionForDevice } from "@/lib/guest";
+import { sessionForViewer } from "@/lib/history";
 import { getSettings } from "@/lib/settings";
 import { billRef, duration, myt, rm } from "@/lib/money";
 import { ClaimPaidButton } from "@/components/charge-buttons";
@@ -40,7 +40,7 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
 
 export default async function ReceiptPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const row = await sessionForDevice(decodeURIComponent(ref));
+  const row = await sessionForViewer(decodeURIComponent(ref));
   if (!row) notFound();
   if (row.status === "active") redirect(`/session/${encodeURIComponent(row.transactionRef)}`);
 

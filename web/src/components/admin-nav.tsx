@@ -13,8 +13,9 @@ import Link from "next/link";
 const TABS = [
   { key: "sessions", href: "/admin", label: "Sessions" },
   { key: "bays", href: "/admin/bays", label: "Chargers" },
+  { key: "users", href: "/admin/users", label: "Users" },
   { key: "payment", href: "/admin/payment", label: "Payment" },
-  { key: "qr", href: "/admin/qr", label: "QR codes" },
+  { key: "qr", href: "/admin/qr", label: "QR" },
 ] as const;
 
 export type AdminTab = (typeof TABS)[number]["key"];
@@ -35,16 +36,16 @@ export function AdminNav({ active }: { active: AdminTab }) {
             strokeLinejoin="round"
           />
         </svg>
-        Guest view
+        App view
       </Link>
 
-      <nav className="neu-inset mt-4 grid grid-cols-4 gap-1 rounded-[20px] p-1.5">
+      <nav className="neu-inset mt-4 grid grid-cols-5 gap-1 rounded-[20px] p-1.5">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={t.href}
             aria-current={active === t.key ? "page" : undefined}
-            className={`rounded-[14px] px-1 py-2 text-center text-[0.75rem] font-medium whitespace-nowrap transition sm:text-[0.8125rem] ${
+            className={`rounded-[14px] px-1 py-2 text-center text-[0.6875rem] font-medium whitespace-nowrap transition sm:text-[0.8125rem] ${
               active === t.key
                 ? "neu-sm text-[var(--color-volt-deep)] font-bold"
                 : "text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"

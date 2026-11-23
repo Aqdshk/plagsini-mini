@@ -135,6 +135,8 @@ export type BayView = {
   maxPowerKw: number;
   /** RM per kWh a guest pays on this bay. */
   ratePerKwh: number;
+  /** Whether unpaired people may charge here once it has an owner. */
+  guestCharging: boolean;
   status: ChargerStatus;
 };
 
@@ -226,6 +228,7 @@ export async function listBays(): Promise<BayView[]> {
       connectorType: c.connectorType ?? "—",
       maxPowerKw: c.maxPowerKw ?? 0,
       ratePerKwh: c.ratePerKwh,
+      guestCharging: c.guestCharging,
       status,
     };
   });

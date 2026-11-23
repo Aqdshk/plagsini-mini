@@ -59,6 +59,67 @@ export const authSessions = pgTable(
   ],
 );
 
+/** People who charge with an account. Guests still need none. */
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    /** Stored lower case; what they sign in with. */
+    username: text("username").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    /** Digits only with the leading 0. */
+    phone: text("phone").notNull(),
+    /** Stored uppercase with spaces stripped. */
+    plate: text("plate").notNull(),
+    /** An admin can switch an account off without deleting its history. */
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("users_username_unique").on(t.username)],
+);
+
+/** User login sessions. As with admins, only the token's hash is stored. */
+export const userSessions = pgTable(
+  "user_sessions",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("user_sessions_token_unique").on(t.tokenHash),
+    index("user_sessions_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Who is paired to a charger. One owner per charger, enforced by the database
+ * so two people pairing at once cannot both become owner.
+ */
+export const chargerMembers = pgTable(
+  "charger_members",
+  {
+    id: serial("id").primaryKey(),
+    /** The charge point id, as in chargers.charge_point_id. */
+    chargerId: text("charger_id").notNull(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "owner" or "member". */
+    role: text("role").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("charger_members_unique").on(t.chargerId, t.userId),
+    uniqueIndex("charger_members_one_owner").on(t.chargerId).where(sql`${t.role} = 'owner'`),
+    index("charger_members_user_idx").on(t.userId),
+  ],
+);
+
 /**
  * Charging bays.
  *
@@ -82,6 +143,11 @@ export const chargers = pgTable(
     ratePerKwh: numeric("rate_per_kwh", { precision: 10, scale: 2, mode: "number" })
       .notNull()
       .default(0),
+    /**
+     * Whether people who are not paired may charge here as guests. Only
+     * matters once the charger has an owner: an unowned charger is open.
+     */
+    guestCharging: boolean("guest_charging").notNull().default(false),
     /** Retired bays are hidden from guests but kept so history still resolves. */
     active: boolean("active").notNull().default(true),
     sortOrder: integer("sort_order").notNull().default(0),
@@ -103,6 +169,8 @@ export const chargeSessions = pgTable(
   {
     id: serial("id").primaryKey(),
     transactionRef: text("transaction_ref").notNull(),
+    /** The account that started it. Null for a guest, or a deleted account. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
     deviceTokenHash: text("device_token_hash").notNull(),
     customerName: text("customer_name").notNull(),
     customerPhone: text("customer_phone").notNull(),
@@ -145,6 +213,7 @@ export const chargeSessions = pgTable(
   (t) => [
     uniqueIndex("charge_sessions_ref_unique").on(t.transactionRef),
     index("charge_sessions_device_idx").on(t.deviceTokenHash),
+    index("charge_sessions_user_idx").on(t.userId),
     index("charge_sessions_started_idx").on(t.startedAt),
     index("charge_sessions_payment_idx").on(t.paymentStatus),
     /**
@@ -179,5 +248,6 @@ export const settings = pgTable("settings", {
 });
 
 export type Admin = typeof admins.$inferSelect;
+export type User = typeof users.$inferSelect;
 export type ChargeSession = typeof chargeSessions.$inferSelect;
 export type Settings = typeof settings.$inferSelect;

@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, createHash } from "node:crypto";
 import { cookies } from "next/headers";
-import { and, desc, eq, gte, or } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { chargeSessions, type ChargeSession } from "@/db/schema";
 
@@ -83,6 +83,16 @@ export async function lastDetails(): Promise<{ name: string; phone: string; plat
   return { name: last.customerName, phone: last.customerPhone, plate: last.plate ?? "" };
 }
 
+/** Move this browser's guest charges onto the account that just signed in here. */
+export async function claimDeviceSessions(userId: number): Promise<void> {
+  const device = await currentDeviceHash();
+  if (!device) return;
+  await db
+    .update(chargeSessions)
+    .set({ userId })
+    .where(and(eq(chargeSessions.deviceTokenHash, device), isNull(chargeSessions.userId)));
+}
+
 /* ── Getting a charge back ────────────────────────────────────────────────
    The device cookie is the only thing tying a guest to their charge, and it
    is easy to lose: Safari's Private mode deletes it when the tab closes, and
@@ -115,6 +125,8 @@ export async function reclaimableOn(chargerId: string): Promise<ChargeSession | 
     .where(
       and(
         eq(chargeSessions.chargerId, chargerId),
+        // An account's charge comes back by signing in, never by a phone number.
+        isNull(chargeSessions.userId),
         or(
           eq(chargeSessions.status, "active"),
           // A finished one only while it still owes: a paid bill has nothing

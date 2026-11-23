@@ -110,17 +110,21 @@ export function LiveStartForm({
   initial,
   ratePerKwh,
   defaults,
+  member,
 }: {
   id: string;
   initial: Snap;
   ratePerKwh: number;
   defaults: GuestDefaults;
+  member?: { username: string; plate: string };
 }) {
   const { status, startable } = useBayStatus(id, initial);
 
   const hint = startable
     ? status === "preparing"
-      ? "Cable detected. Fill in your details and tap start."
+      ? member
+        ? "Cable detected. Tap start."
+        : "Cable detected. Fill in your details and tap start."
       : "Ready to start."
     : NOT_STARTABLE[status];
 
@@ -141,6 +145,7 @@ export function LiveStartForm({
         chargerId={id}
         ratePerKwh={ratePerKwh}
         defaults={defaults}
+        member={member}
         disabled={!startable}
         disabledLabel={status === "available" ? "Plug in the cable to start" : "Charger unavailable"}
       />

@@ -6,7 +6,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { chargeSessions } from "@/db/schema";
 import { beginCharge, endCharge } from "@/lib/charging";
-import { ensureDeviceHash, normalisePhone, normalisePlate, reclaim, sessionForDevice } from "@/lib/guest";
+import { ensureDeviceHash, normalisePhone, normalisePlate, reclaim } from "@/lib/guest";
+import { sessionForViewer } from "@/lib/history";
+import { guestAllowed, roleOn } from "@/lib/membership";
+import { getCurrentUser } from "@/lib/users";
 import { PAYMENT_ENABLED } from "@/lib/payment";
 
 export type ChargeState = { error?: string } | null;
@@ -24,24 +27,31 @@ export async function startChargeAction(
   _prev: ChargeState,
   formData: FormData,
 ): Promise<ChargeState> {
-  const chargerId = str(formData, "chargerId");
-  const name = str(formData, "name").slice(0, 80);
-  const phone = normalisePhone(str(formData, "phone"));
-  const plateRaw = normalisePlate(str(formData, "plate"));
+  // Upper-cased before any check: the charger lookup ignores case, so a
+  // lower-case id would otherwise miss the owner and pass as an open charger.
+  const chargerId = str(formData, "chargerId").toUpperCase();
   const agreed = formData.get("agree") === "on";
-
-  if (!name) return { error: "Please enter your name." };
-  if (!phone) return { error: "Please enter a valid phone number." };
   if (PAYMENT_ENABLED && !agreed) return { error: "Please confirm you will pay after charging." };
 
+  const user = await getCurrentUser();
+  const member = user ? Boolean(await roleOn(chargerId, user.id)) : false;
+
+  let who: { name: string; phone: string; plate: string | null };
+  if (member && user) {
+    who = { name: user.username, phone: user.phone, plate: user.plate };
+  } else {
+    if (!(await guestAllowed(chargerId))) {
+      return { error: "This charger is private. Its owner has not allowed guests to charge." };
+    }
+    const name = str(formData, "name").slice(0, 80);
+    const phone = normalisePhone(str(formData, "phone"));
+    if (!name) return { error: "Please enter your name." };
+    if (!phone) return { error: "Please enter a valid phone number." };
+    who = { name, phone, plate: normalisePlate(str(formData, "plate")) || null };
+  }
+
   const deviceHash = await ensureDeviceHash();
-  const result = await beginCharge({
-    deviceHash,
-    chargerId,
-    name,
-    phone,
-    plate: plateRaw || null,
-  });
+  const result = await beginCharge({ ...who, deviceHash, userId: user?.id ?? null, chargerId });
   if (!result.ok) return { error: result.error };
 
   redirect(`/session/${encodeURIComponent(result.transactionRef)}`);
@@ -52,7 +62,7 @@ export async function stopChargeAction(
   formData: FormData,
 ): Promise<ChargeState> {
   const ref = str(formData, "transactionRef");
-  const row = await sessionForDevice(ref);
+  const row = await sessionForViewer(ref);
   if (!row) return { error: "Session not found." };
 
   const result = await endCharge(row);
@@ -70,7 +80,7 @@ export async function claimPaidAction(
   formData: FormData,
 ): Promise<ChargeState> {
   const ref = str(formData, "transactionRef");
-  const row = await sessionForDevice(ref);
+  const row = await sessionForViewer(ref);
   if (!row) return { error: "Session not found." };
 
   await db
@@ -91,7 +101,7 @@ export async function resumeChargeAction(
   _prev: ChargeState,
   formData: FormData,
 ): Promise<ChargeState> {
-  const chargerId = str(formData, "chargerId");
+  const chargerId = str(formData, "chargerId").toUpperCase();
   const phone = str(formData, "phone");
   if (!phone) return { error: "Enter the phone number you started with." };
 

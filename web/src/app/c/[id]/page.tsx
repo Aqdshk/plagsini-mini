@@ -6,6 +6,10 @@ import { db } from "@/db";
 import { chargeSessions } from "@/db/schema";
 import { canStart, getBay } from "@/lib/chargers";
 import { currentDeviceHash, lastDetails, reclaimableOn } from "@/lib/guest";
+import { activeOn } from "@/lib/history";
+import { guestAllowed, hasOwner, roleOn } from "@/lib/membership";
+import { getCurrentUser } from "@/lib/users";
+import { PairPrompt } from "@/components/account-forms";
 import { getSettings } from "@/lib/settings";
 import { rm } from "@/lib/money";
 import { isPlagsiniLive } from "@/lib/env";
@@ -84,17 +88,32 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
     if (mine) redirect(`/session/${encodeURIComponent(mine.ref)}`);
   }
 
-  const [site, defaults, recent] = await Promise.all([
+  const user = await getCurrentUser();
+  const role = user ? await roleOn(charger.id, user.id) : null;
+
+  // Paired to this charger: whoever started the charge running on it, show it.
+  if (role) {
+    const running = await activeOn(charger.id);
+    if (running) redirect(`/session/${encodeURIComponent(running.transactionRef)}`);
+  }
+  const [owned, guestOk] = await Promise.all([hasOwner(charger.id), guestAllowed(charger.id)]);
+  const canGuest = !role && guestOk;
+
+  const [site, lastUsed, recent] = await Promise.all([
     getSettings(),
     lastDetails(),
-    reclaimableOn(charger.id),
+    canGuest ? reclaimableOn(charger.id) : null,
   ]);
+  // Someone signed in but not paired starts as a guest, with their details filled in.
+  const defaults = user ? { name: user.username, phone: user.phone, plate: user.plate } : lastUsed;
   // Someone else's charge, or this guest's own on a browser that lost them.
   // Offer the way back; the phone number decides which it is.
   const reclaimable = recent && recent.deviceTokenHash !== device ? recent : null;
   const initial = { status: charger.status, startable: canStart(charger.status) };
 
-  const steps = PAYMENT_ENABLED ? STEPS : STEPS.filter((s) => !s.pay);
+  const steps = (PAYMENT_ENABLED ? STEPS : STEPS.filter((s) => !s.pay)).map((s) =>
+    role && s.title === "Fill in & start" ? { ...s, title: "Start", body: "Tap Start charging below." } : s,
+  );
 
   return (
     <main className="app-panel mx-auto max-w-lg px-5 pb-16 pt-6">
@@ -199,15 +218,40 @@ export default async function QrLandingPage({ params }: { params: Promise<{ id: 
         </Card>
       ) : null}
 
-      <Card index={4} className="mt-7 px-5 py-6">
-        <SectionLabel className="mb-4">Your details</SectionLabel>
-        <LiveStartForm
-          id={charger.id}
-          initial={initial}
-          ratePerKwh={charger.ratePerKwh}
-          defaults={defaults}
-        />
-      </Card>
+      {role || canGuest ? (
+        <Card index={4} className="mt-7 px-5 py-6">
+          <SectionLabel className="mb-4">{role ? "Charging as" : "Your details"}</SectionLabel>
+          <LiveStartForm
+            id={charger.id}
+            initial={initial}
+            ratePerKwh={charger.ratePerKwh}
+            defaults={defaults}
+            member={role && user ? { username: user.username, plate: user.plate } : undefined}
+          />
+        </Card>
+      ) : (
+        <Card index={4} className="mt-7 px-5 py-6 text-center">
+          <h2 className="text-[1.125rem] font-bold text-[var(--color-ink)]">Private charger</h2>
+          <p className="mt-2 text-[0.875rem] leading-[1.6] text-[var(--color-ink-soft)]">
+            This charger belongs to another account. Ask its owner to share it with your username, or to allow guests.
+          </p>
+          {!user ? (
+            <Link href={`/login?next=${encodeURIComponent(`/c/${charger.id}`)}`} className="mt-4 inline-block text-[0.875rem] font-bold text-[var(--color-volt-deep)]">
+              Sign in
+            </Link>
+          ) : null}
+        </Card>
+      )}
+
+      {!owned ? (
+        <Card index={5} className="mt-7 px-5 py-6">
+          <SectionLabel className="mb-2">Is this your charger?</SectionLabel>
+          <p className="mb-4 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">
+            Pair it to your account to start it without filling in details, set your own price per kWh, and choose who can use it.
+          </p>
+          <PairPrompt chargerId={charger.id} signedIn={Boolean(user)} />
+        </Card>
+      ) : null}
 
       <p className="mt-8 text-center text-[0.75rem] text-[var(--color-ink-muted)]">
         Powered by <span className="font-bold text-[var(--color-ink-soft)]">PlagSini</span>

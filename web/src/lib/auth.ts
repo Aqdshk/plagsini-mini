@@ -107,7 +107,7 @@ export async function destroySession(): Promise<void> {
 
 export async function requireAdmin(): Promise<Admin> {
   const current = await getCurrentAdmin();
-  if (!current) redirect("/login");
+  if (!current) redirect("/admin/login");
   return current;
 }
 

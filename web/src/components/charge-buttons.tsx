@@ -59,12 +59,15 @@ export function StartChargeForm({
   chargerId,
   ratePerKwh,
   defaults,
+  member,
   disabled,
   disabledLabel,
 }: {
   chargerId: string;
   ratePerKwh: number;
   defaults: GuestDefaults;
+  /** Paired to this charger: charges as their account, with nothing to fill in. */
+  member?: { username: string; plate: string };
   disabled?: boolean;
   disabledLabel?: string;
 }) {
@@ -73,31 +76,39 @@ export function StartChargeForm({
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="chargerId" value={chargerId} />
-      <Field
-        label="Your name"
-        name="name"
-        autoComplete="name"
-        placeholder="Ali bin Abu"
-        defaultValue={defaults?.name}
-        required
-      />
-      <Field
-        label="Phone number"
-        name="phone"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        placeholder="012-345 6789"
-        defaultValue={defaults?.phone}
-        required
-      />
-      <Field
-        label="Car plate (optional)"
-        name="plate"
-        autoCapitalize="characters"
-        placeholder="WXY 1234"
-        defaultValue={defaults?.plate}
-      />
+      {member ? (
+        <p className="text-[0.9375rem] font-semibold text-[var(--color-ink)]">
+          {member.username} · {member.plate}
+        </p>
+      ) : (
+        <>
+          <Field
+            label="Your name"
+            name="name"
+            autoComplete="name"
+            placeholder="Ali bin Abu"
+            defaultValue={defaults?.name}
+            required
+          />
+          <Field
+            label="Phone number"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="012-345 6789"
+            defaultValue={defaults?.phone}
+            required
+          />
+          <Field
+            label="Car plate (optional)"
+            name="plate"
+            autoCapitalize="characters"
+            placeholder="WXY 1234"
+            defaultValue={defaults?.plate}
+          />
+        </>
+      )}
 
       {PAYMENT_ENABLED ? (
       <label className="neu-inset flex cursor-pointer items-start gap-3 rounded-[18px] px-4 py-3.5 text-[0.8125rem] leading-[1.5] text-[var(--color-ink-soft)]">

@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { AdminNav } from "@/components/admin-nav";
 import { requireAdmin } from "@/lib/auth";
 import { listAddableChargers, listBaysForAdmin } from "@/lib/chargers";
-import { AddBayForm, EditBayForm, ToggleBayButton } from "@/components/bay-admin";
+import { AddBayForm } from "@/components/bay-admin";
+import { ownersOf } from "@/lib/membership";
 import { rm } from "@/lib/money";
 import { Card, PageTitle } from "@/components/ui";
 
@@ -11,14 +13,14 @@ export default async function BaysAdminPage() {
   // null when there is no partner key yet, which the form renders differently
   // from an empty list.
   const available = await listAddableChargers();
+  const owners = await ownersOf(bays.map((b) => b.chargePointId));
 
   return (
     <main className="app-panel mx-auto min-h-dvh max-w-3xl px-5 pb-20 pt-8">
       <PageTitle eyebrow="Administration" title="Chargers" />
       <p className="rise mt-3 text-[0.875rem] text-[var(--color-ink-muted)]">
-        Chargers registered here can be started by guests who scan their QR code.
-        Each has its own price per kWh. Retiring one hides it without deleting
-        past charging records.
+        Open a charger to edit it, set its owner, or retire it. Retiring hides it
+        without deleting past charging records.
       </p>
       <AdminNav active="bays" />
 
@@ -32,38 +34,36 @@ export default async function BaysAdminPage() {
         </p>
       ) : (
         <div className="surface mt-4 overflow-hidden rounded-[20px] neu">
-          {bays.map((b) => (
-            <div
-              key={b.id}
-              className={`border-b border-[var(--color-line)] px-5 py-4 last:border-0 ${
-                b.active ? "" : "[&_*]:text-[var(--color-ink-muted)]"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="text-[0.9375rem] font-medium text-[var(--color-ink)]">
-                  {b.name}
-                  {b.active ? null : (
-                    <span className="ml-2 text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--color-ink-muted)]">
-                      retired
-                    </span>
-                  )}
+          {bays.map((b) => {
+            const o = owners.get(b.chargePointId);
+            return (
+              <Link
+                key={b.id}
+                href={`/admin/bays/${encodeURIComponent(b.chargePointId)}`}
+                className="flex items-center gap-4 border-b border-[var(--color-line)] px-5 py-4 last:border-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="text-[0.9375rem] font-semibold text-[var(--color-ink)]">
+                    {b.name}
+                    {b.active ? null : (
+                      <span className="ml-2 text-[0.6875rem] uppercase tracking-[0.08em] text-[var(--color-ink-muted)]">retired</span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 truncate text-[0.75rem] text-[var(--color-ink-muted)]">
+                    {b.location ?? "No location set"} · <span className="font-mono">{b.chargePointId}</span>
+                  </div>
+                  <div className="mt-1 truncate text-[0.75rem] text-[var(--color-ink-soft)]">
+                    {o?.owner ? `Owner ${o.owner}${o.members ? ` + ${o.members} shared` : ""}` : "Not paired"}
+                    {" · "}
+                    {!o?.owner || b.guestCharging ? "guests allowed" : "private"}
+                    {" · "}
+                    {rm(b.ratePerKwh)}/kWh
+                  </div>
                 </div>
-                <div className="mt-0.5 truncate text-[0.75rem] text-[var(--color-ink-muted)]">
-                  {b.location ?? "No location set"}
-                </div>
-                <div className="mt-1 font-mono text-[0.6875rem] text-[var(--color-ink-muted)]">
-                  {b.chargePointId} · {b.connectorType ?? "—"} · {b.maxPowerKw ?? "—"} kW ·{" "}
-                  <span className="font-semibold text-[var(--color-ink)]">{rm(b.ratePerKwh)}/kWh</span>
-                </div>
-              </div>
-              <ToggleBayButton id={b.id} active={b.active} />
-              </div>
-              {b.active ? (
-                <EditBayForm id={b.id} name={b.name} location={b.location} ratePerKwh={b.ratePerKwh} />
-              ) : null}
-            </div>
-          ))}
+                <span aria-hidden className="text-[var(--color-ink-muted)]">→</span>
+              </Link>
+            );
+          })}
         </div>
       )}
 

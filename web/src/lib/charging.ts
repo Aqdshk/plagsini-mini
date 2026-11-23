@@ -83,6 +83,7 @@ function simulate(ref: string, startedAt: Date, chargerId: string,
 
 export async function beginCharge(input: {
   deviceHash: string;
+  userId?: number | null;
   chargerId: string;
   name: string;
   phone: string;
@@ -132,6 +133,7 @@ export async function beginCharge(input: {
       .values({
         transactionRef: claimRef,
         deviceTokenHash: input.deviceHash,
+        userId: input.userId ?? null,
         customerName: input.name,
         customerPhone: input.phone,
         plate: input.plate,

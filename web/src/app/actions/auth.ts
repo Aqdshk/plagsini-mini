@@ -33,5 +33,5 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
 
 export async function logoutAction(): Promise<void> {
   await destroySession();
-  redirect("/login");
+  redirect("/admin/login");
 }

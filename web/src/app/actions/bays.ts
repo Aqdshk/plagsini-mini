@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { chargers } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { platformKnows } from "@/lib/chargers";
+import { parseRate } from "@/lib/money";
 
 export type BayState = { error?: string; ok?: string } | null;
 
@@ -16,17 +17,6 @@ export type BayState = { error?: string; ok?: string } | null;
  */
 function normaliseCpId(raw: string) {
   return raw.trim().toUpperCase().replace(/\s+/g, "");
-}
-
-/**
- * RM per kWh from a form field. Accepts "0.9", "0.90" and "RM 0.90"; rejects
- * anything negative or silly. Zero is allowed: an owner may let a bay charge
- * for free and still want the record.
- */
-function parseRate(raw: FormDataEntryValue | null): number | null {
-  const n = Number(String(raw ?? "").replace(/rm/i, "").trim());
-  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
-  return Math.round(n * 100) / 100;
 }
 
 export async function addBayAction(_prev: BayState, form: FormData): Promise<BayState> {
@@ -84,7 +74,7 @@ export async function addBayAction(_prev: BayState, form: FormData): Promise<Bay
     sortOrder: Number(highest) + 1,
   });
 
-  revalidatePath("/admin/bays");
+  revalidatePath("/admin/bays", "layout");
   revalidatePath("/");
   return { ok: `${name} added.` };
 }
@@ -101,7 +91,7 @@ export async function toggleBayAction(_prev: BayState, form: FormData): Promise<
   // and a deleted bay would leave old history pointing at nothing.
   await db.update(chargers).set({ active: !row.active }).where(eq(chargers.id, id));
 
-  revalidatePath("/admin/bays");
+  revalidatePath("/admin/bays", "layout");
   revalidatePath("/");
   return { ok: `${row.name} ${row.active ? "retired" : "restored"}.` };
 }
@@ -113,19 +103,25 @@ export async function updateBayAction(_prev: BayState, form: FormData): Promise<
   const name = String(form.get("name") ?? "").trim();
   const location = String(form.get("location") ?? "").trim() || null;
   const ratePerKwh = parseRate(form.get("ratePerKwh"));
+  const connectorType = String(form.get("connectorType") ?? "").trim() || null;
+  const maxPowerRaw = String(form.get("maxPowerKw") ?? "").trim();
+  const maxPowerKw = maxPowerRaw ? Number(maxPowerRaw) : null;
 
   if (!Number.isFinite(id)) return { error: "Unknown bay." };
   if (!name) return { error: "Bay name is required." };
   if (ratePerKwh === null) return { error: "Rate must be a number, for example 0.90." };
+  if (maxPowerKw !== null && (!Number.isFinite(maxPowerKw) || maxPowerKw <= 0)) {
+    return { error: "Max power must be a positive number." };
+  }
 
   const updated = await db
     .update(chargers)
-    .set({ name, location, ratePerKwh })
+    .set({ name, location, connectorType, maxPowerKw, ratePerKwh })
     .where(eq(chargers.id, id))
     .returning({ id: chargers.id });
   if (updated.length === 0) return { error: "Unknown bay." };
 
-  revalidatePath("/admin/bays");
+  revalidatePath("/admin/bays", "layout");
   revalidatePath("/");
   return { ok: "Saved." };
 }

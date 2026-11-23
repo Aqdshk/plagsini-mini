@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { readLive } from "@/lib/charging";
 import { chargePause } from "@/lib/chargers";
-import { sessionForDevice } from "@/lib/guest";
+import { sessionForViewer } from "@/lib/history";
 
 /**
  * Telemetry poll for the live charging screen.
@@ -15,7 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ ref: string }> },
 ) {
   const { ref } = await params;
-  const row = await sessionForDevice(ref);
+  const row = await sessionForViewer(ref);
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   if (row.status !== "active") {

@@ -181,24 +181,30 @@ export function EditBayForm({
   id,
   name,
   location,
+  connectorType,
+  maxPowerKw,
   ratePerKwh,
 }: {
   id: number;
   name: string;
   location: string | null;
+  connectorType: string | null;
+  maxPowerKw: number | null;
   ratePerKwh: number;
 }) {
   const [state, action] = useActionState<BayState, FormData>(updateBayAction, null);
   return (
-    <form action={action} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
+    <form action={action} className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <input type="hidden" name="id" value={id} />
       <Field label="Name" name="name" defaultValue={name} required />
       <Field label="Location" name="location" defaultValue={location ?? ""} />
+      <Field label="Connector" name="connectorType" defaultValue={connectorType ?? ""} />
+      <Field label="Max power (kW)" name="maxPowerKw" inputMode="decimal" defaultValue={maxPowerKw ?? ""} />
       <Field label="RM / kWh" name="ratePerKwh" inputMode="decimal" defaultValue={ratePerKwh.toFixed(2)} required />
-      <div className="sm:pb-0.5">
+      <div className="sm:col-span-2">
         <Submit idle="Save" busy="Saving…" />
       </div>
-      <div className="sm:col-span-4">
+      <div className="sm:col-span-2">
         <Notice state={state} />
       </div>
     </form>

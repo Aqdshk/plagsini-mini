@@ -17,6 +17,18 @@ export function priceFor(energyKwh: number | null | undefined, rate: number): nu
 }
 
 /**
+ * RM per kWh from a form field. Accepts "0.9", "0.90" and "RM 0.90"; rejects
+ * anything blank, negative or silly. Zero is allowed: a charger may be free.
+ */
+export function parseRate(raw: unknown): number | null {
+  const text = String(raw ?? "").replace(/rm/i, "").trim();
+  if (text === "") return null;
+  const n = Number(text);
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round(n * 100) / 100;
+}
+
+/**
  * The short reference a guest types into their bank transfer, so the owner
  * can match a payment to a charge. Built from our row id, not PlagSini's
  * transaction ref, which is long and means nothing to a bank statement.

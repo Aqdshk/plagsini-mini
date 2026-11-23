@@ -1,13 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { readLive } from "@/lib/charging";
 import { chargePause } from "@/lib/chargers";
-import { sessionForDevice } from "@/lib/guest";
+import { sessionForViewer } from "@/lib/history";
 import { isPlagsiniLive } from "@/lib/env";
 import { LiveSessionView } from "@/components/live-session";
 
 export default async function SessionPage({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
-  const row = await sessionForDevice(decodeURIComponent(ref));
+  const row = await sessionForViewer(decodeURIComponent(ref));
   if (!row) notFound();
   if (row.status !== "active") redirect(`/receipt/${encodeURIComponent(row.transactionRef)}`);
 
